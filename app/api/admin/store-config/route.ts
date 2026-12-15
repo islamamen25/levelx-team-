@@ -52,6 +52,7 @@ const SectionSchema = z.object({
   order:       z.number().int().nonnegative(),
   product_ids: z.array(z.string()).optional(),  // PIM → CMS bridge
   image_url:   imageField,                      // featured / brands: side lifestyle photo
+  show_image_mobile: z.boolean().optional(),    // featured / brands: that photo on phones
   brands: z.array(z.object({
     name:       z.string().min(1),
     logo_url:   imageField,

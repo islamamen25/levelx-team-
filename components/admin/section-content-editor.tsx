@@ -451,6 +451,7 @@ export function ImageField({
 
 export function SectionContentEditor({ open, onClose, section, onConfirm }: SectionContentEditorProps) {
   const [imageUrl,  setImageUrl]  = useState(section.image_url ?? "");
+  const [imageMobile, setImageMobile] = useState<boolean>(section.show_image_mobile !== false);
   const [brands,    setBrands]    = useState<BrandOverride[]>(section.brands ?? []);
   // A tile's old free colour (`bg_color`) shows as its nearest named background;
   // nothing is written back until Apply + the Builder's Save.
@@ -518,6 +519,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
     const patch: Partial<PageSection> = {};
     if (section.id === "featured" || section.id === "brands") {
       patch.image_url = imageUrl;
+      patch.show_image_mobile = imageMobile;
     }
     if (section.id === "brands") {
       patch.brands = brands.filter((b) => b.name.trim());
@@ -604,12 +606,32 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
         {/* ── Body ── */}
         <div className="max-h-[70vh] space-y-6 overflow-y-auto px-5 py-4">
           {(section.id === "featured" || section.id === "brands") && (
-            <ImageField
-              label="Side image"
-              value={imageUrl}
-              onChange={setImageUrl}
-              slugHint="storefront"
-            />
+            <div className="space-y-2.5">
+              <ImageField
+                label="Side image"
+                value={imageUrl}
+                onChange={setImageUrl}
+                slugHint="storefront"
+                uploadMode="banner"
+              />
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
+                <input
+                  type="checkbox"
+                  checked={imageMobile}
+                  onChange={(e) => setImageMobile(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
+                />
+                <span>
+                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
+                    Show the image on phones
+                  </span>
+                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
+                    On: it sits above the products. Off: phones skip it. Computers always show it
+                    beside the products.
+                  </span>
+                </span>
+              </label>
+            </div>
           )}
 
           {section.id === "featured" && (

@@ -37,6 +37,7 @@ const SECTION_REGISTRY: Record<
     <Featured
       locale={locale}
       imageUrl={section.image_url}
+      showImageMobile={section.show_image_mobile !== false}
       productIds={section.product_ids}
       chips={section.chips}
     />
@@ -48,6 +49,7 @@ const SECTION_REGISTRY: Record<
     <TopBrands
       locale={locale}
       imageUrl={section.image_url}
+      showImageMobile={section.show_image_mobile !== false}
       brands={section.brands}
       productIds={section.product_ids}
     />

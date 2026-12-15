@@ -143,6 +143,10 @@ export interface PageSection {
   order:       number;
   product_ids?: string[];   // IDs of products pinned to this section (PIM → CMS bridge)
   image_url?:  string;      // Side/lifestyle image for sections that show one (featured, brands)
+  /** `featured` and `brands` sections: the side image on phones, where it sits above the
+      chips and products. false ⇒ hidden there; it always shows beside them from md up.
+      Unset ⇒ shown. */
+  show_image_mobile?: boolean;
   brands?:      BrandOverride[];         // `brands` section: overrides the built-in logo row
   tile_shape?:  TileShape;               // `categories` section: only read when `tiles` below is non-empty
   tiles?:       CategoryTileOverride[];  // `categories` section: overrides the built-in icon tiles

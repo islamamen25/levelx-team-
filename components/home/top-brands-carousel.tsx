@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
 import { ProductCard } from "@/components/plp/product-card";
 import { isRenderableImage } from "@/lib/images";
+import { cn } from "@/lib/utils";
 import type { BrandOverride } from "@/lib/store-config";
 
 export type { BrandOverride };
@@ -18,6 +19,8 @@ interface TopBrandsCarouselProps {
       or when the host isn't in lib/images.ts's allowlist (cowork writes straight to the DB
       and skips the Builder's own validation, so this guard is load-bearing, not decorative). */
   imageUrl?: string;
+  /** Builder → Side image → Show on phones: above the logos and products. Default shown. */
+  showImageMobile?: boolean;
   /** Builder override for the whole chip row. Empty/absent ⇒ the built-in BRAND_CHIPS below. */
   brands?: BrandOverride[];
 }
@@ -95,7 +98,7 @@ const BRAND_CHIPS: { name: string; render: () => React.ReactNode }[] = [
   { name: "Bose",     render: () => <Wordmark text="BOSE"     weight={800} size={18} spacing={3} /> },
 ];
 
-export function TopBrandsCarousel({ products, locale, imageUrl, brands }: TopBrandsCarouselProps) {
+export function TopBrandsCarousel({ products, locale, imageUrl, showImageMobile = true, brands }: TopBrandsCarouselProps) {
   const isAr = locale === "ar";
   const heroImage = isRenderableImage(imageUrl) ? imageUrl! : DEFAULT_BRANDS_IMAGE;
   // Non-empty Builder override wins; otherwise the built-in row from 2a. The built-ins
@@ -147,7 +150,7 @@ export function TopBrandsCarousel({ products, locale, imageUrl, brands }: TopBra
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           {/* Left: lifestyle image */}
-          <div className="relative overflow-hidden rounded-2xl min-h-[200px] md:col-span-4 md:min-h-[460px]">
+          <div className={cn("relative min-h-[200px] overflow-hidden rounded-2xl md:col-span-4 md:block md:min-h-[460px]", !showImageMobile && "hidden")}>
             {/* No gradient/scrim here — it used to protect badges+a caption that were
                 removed per earlier feedback, and kept purely darkened the admin's own
                 uploaded photo with no legibility job left to do. Image only, as asked. */}

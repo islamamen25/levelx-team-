@@ -6,6 +6,7 @@ import { getProductsFiltered, orderByIds } from "@/lib/queries/products";
 import { getCategoryFlat } from "@/lib/queries/categories";
 import { FeaturedCarousel } from "@/components/home/featured-carousel";
 import { isRenderableImage } from "@/lib/images";
+import { cn } from "@/lib/utils";
 import type { FeaturedChipOverride } from "@/lib/store-config";
 
 interface FeaturedProps {
@@ -14,6 +15,8 @@ interface FeaturedProps {
       host isn't in lib/images.ts's allowlist (cowork writes straight to the DB and
       skips the Builder's own validation, so this guard is load-bearing, not decorative). */
   imageUrl?: string;
+  /** Builder → Side image → Show on phones: above the chips and products. Default shown. */
+  showImageMobile?: boolean;
   /** Builder "Pick Products" pins — non-empty ⇒ show exactly these, in this order,
       instead of the automatic biggest-discount sort below. */
   productIds?: string[];
@@ -38,7 +41,7 @@ const DEFAULT_FEATURED_IMAGE = "https://images.unsplash.com/photo-1760520338238-
  */
 const CHIP_ICONS: LucideIcon[] = [Laptop, Tablet, Smartphone, Gamepad2];
 
-export async function Featured({ locale, imageUrl, productIds, chips: chipsOverride }: FeaturedProps) {
+export async function Featured({ locale, imageUrl, showImageMobile = true, productIds, chips: chipsOverride }: FeaturedProps) {
   const t    = await getTranslations({ locale, namespace: "featured" });
   const isAr = locale === "ar";
 
@@ -99,8 +102,9 @@ export async function Featured({ locale, imageUrl, productIds, chips: chipsOverr
       <div className="container-px mx-auto">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(260px,1fr)_2fr] lg:grid-cols-[minmax(300px,1fr)_2.5fr]">
 
-          {/* Left: lifestyle image */}
-          <div className="relative hidden overflow-hidden rounded-2xl md:block" style={{ minHeight: "420px" }}>
+          {/* Lifestyle image: beside the products from md up; on phones above them, at the
+              same height as Top Brands' image, or hidden. */}
+          <div className={cn("relative min-h-[200px] overflow-hidden rounded-2xl md:block md:min-h-[420px]", !showImageMobile && "hidden")}>
             {/* No gradient/scrim here — it used to protect a caption+badges that were
                 removed per earlier feedback, and kept purely darkened the admin's own
                 uploaded photo with no legibility job left to do. Image only, as asked. */}
@@ -108,7 +112,7 @@ export async function Featured({ locale, imageUrl, productIds, chips: chipsOverr
               src={heroImage}
               alt=""
               fill
-              sizes="(max-width: 1024px) 300px, 380px"
+              sizes="(max-width: 767px) 100vw, (max-width: 1024px) 300px, 380px"
               className="object-cover"
             />
           </div>

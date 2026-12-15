@@ -26,6 +26,7 @@ export interface PageSection {
   order:        number;
   product_ids?: string[];
   image_url?:   string;
+  show_image_mobile?: boolean;
   brands?:      BrandOverride[];
   tile_shape?:  TileShape;
   tiles?:       CategoryTileOverride[];

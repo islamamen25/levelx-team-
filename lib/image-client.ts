@@ -125,7 +125,8 @@ export async function toCutoutWebp(file: File, opts: SquareWebpOptions = {}): Pr
 }
 
 /** WebP at the source's own aspect ratio — no squaring, no padding. For the Hero
-    slider's full-bleed images (rendered with `object-cover`): running one of those
+    slider's full-bleed images and the home sections' side image (all rendered with
+    `object-cover`): running one of those
     through `toSquareWebp` would bake white letterbox bars into the file that then get
     cropped into rather than trimmed away. */
 export async function toBannerWebp(file: File, opts: BannerWebpOptions = {}): Promise<File> {
