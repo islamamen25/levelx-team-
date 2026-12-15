@@ -10,8 +10,8 @@
 
    The palette
    · Core: Graphite #121416, White #FFFFFF, Steel #2D3038, Signal Neon #C1F11D.
-   · Campaign accents: Volt #E6FF00, Soft lime #E3F77E. Large campaign backgrounds
-     only (a campaign hero slide or banner), Graphite text. Never in a component.
+   · Campaign accents: Volt #E6FF00, Soft lime #E3F77E. Backgrounds of Signal Neon
+     hero slides only, Graphite text. Never in a button, badge or other section.
    · Neutral greys for surfaces, borders and secondary text:
      #F5F5F6 · #E8E9EC · #C9CCD2 · #4A4E58.
    · Three status colours — for short text and small icons ONLY ("In stock",
@@ -24,15 +24,17 @@
    2. One static neon surface per screen, and at most one large neon block per page.
       Static = a neon fill that shows without interaction (a neon hero, a neon badge
       or tile). Not counted: the logo's core, interaction states (Add to Cart hover,
-      focus and pressed; text selection) and neon text on Graphite badges. While the
-      hero is neon, nothing else neon-filled may share its viewport.
+      focus and pressed; text selection) and neon text on Graphite badges. The hero has
+      two styles, picked in the Builder: in Signal Neon, nothing else neon-filled may
+      share its viewport; in Standard (the default) it has no neon. Full rule:
+      lib/surfaces.ts.
    3. Primary buttons on light surfaces: Graphite fill, white text. On Graphite a
       primary button may be neon with Graphite text.
    4. No gradients, no coloured shadows, no colours outside these tokens.
 
    Home page balance by area: white ~60–65%, light greys ~20–25%, Graphite ~10%
-   (text, buttons, badges, and ONE dark section — the newsletter), neon ≤ 5% (the
-   hero plus small touches).
+   (text, buttons, badges, and ONE dark section — the newsletter), neon ≤ 5% (small
+   touches, plus the hero while it is in its Signal Neon style).
 
    Colours are P3 oklch (project rule); the hex each was converted from is in the
    comment. `@theme static` emits every variable to :root, so both utilities
@@ -61,12 +63,12 @@
   --color-text-inverse:   oklch(1 0 0);              /* #FFFFFF  text on Graphite */
   --color-text-on-lime:   oklch(0.190 0.005 248.1);  /* #121416  the ONLY text colour on neon */
 
-  /* ── Signal Neon: the hero, small touches (rules 1 and 2 above) ── */
+  /* ── Signal Neon: the Signal Neon hero, small touches (rules 1 and 2 above) ── */
   --color-accent-lime:        oklch(0.892 0.214 123.2); /* #C1F11D  Graphite on it 14.0 : 1 */
   --color-accent-lime-hover:  oklch(0.839 0.200 123.2); /* #B2DE1F  11.7 : 1 */
   --color-accent-lime-active: oklch(0.792 0.195 123.4); /* #A3CE00  10.0 : 1 */
 
-  /* ── Campaign accents: large campaign backgrounds only ── Graphite text; never in a
+  /* ── Campaign accents: Signal Neon hero slides only ── Graphite text; never in a
         component, and never on the same screen as each other or as a large accent-lime area. */
   --color-campaign-volt: oklch(0.949 0.218 116.7);  /* #E6FF00 */
   --color-campaign-soft: oklch(0.937 0.148 117.1);  /* #E3F77E */

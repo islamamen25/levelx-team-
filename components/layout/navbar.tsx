@@ -127,7 +127,7 @@ export function Navbar({ locale, categories }: NavbarProps) {
               <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={2} />
               {cartCount > 0 && (
                 // A small Graphite badge with white text. Not neon: the header shares the
-                // screen with the hero, and the hero is the page's one neon block.
+                // screen with the hero, which may be in its Signal Neon style.
                 <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-graphite px-1 text-[10px] font-bold text-text-inverse">
                   {cartCount}
                 </span>

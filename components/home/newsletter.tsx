@@ -14,10 +14,11 @@ interface NewsletterProps {
 /**
  * Class sets per background (Builder → Newsletter → Background).
  *
- * graphite (default) — the home page's one dark block, as the hero is its one neon
- *   block. On Graphite the primary button may be neon (brand rule 3).
+ * graphite (default) — the home page's one dark block. On Graphite the primary button
+ *   may be neon (brand rule 3).
  * light — quiet; the button is the normal Graphite primary.
- * lime  — campaigns only: a second neon block on the page weakens the hero. Everything
+ * lime  — campaigns only, and not while the hero is in its Signal Neon style: one large
+ *   neon block per page (neon budget, lib/surfaces.ts). Everything
  *   on it is Graphite.
  *
  * On Graphite the heading and body are white; only the "Learn more" toggle is #C9CCD2

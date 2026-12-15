@@ -47,7 +47,7 @@ const PALETTE: { name: string; hex: string[]; role: string }[] = [
   { name: "Graphite",    hex: ["#121416"], role: "Text, buttons, badges, dark sections" },
   { name: "Steel",       hex: ["#2D3038"], role: "Body text, hover" },
   { name: "Muted",       hex: ["#4A4E58"], role: "Labels and metadata" },
-  { name: "Neon",        hex: ["#C1F11D"], role: "Logo core, hero, button hover, one featured badge" },
+  { name: "Neon",        hex: ["#C1F11D"], role: "Logo core, button hover, the Signal Neon hero or one campaign section" },
   { name: "Status",      hex: ["#1E7A46", "#B45309", "#C42B2B"], role: "In stock, low stock, errors (small text only)" },
 ];
 

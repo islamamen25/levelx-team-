@@ -48,8 +48,8 @@ const SURFACE: Record<SectionSurface, { tile: string; groupHover: string; sub: s
     tile:       "bg-brand-graphite text-text-inverse hover:bg-brand-steel",
     groupHover: "group-hover:bg-brand-steel",
     sub:        "text-border-strong",
-    // Neon text on Steel (10 : 1), not a neon fill: this tile can share the screen with the
-    // neon hero, and only one static neon surface is allowed there.
+    // Neon text on Steel (10 : 1), not a neon fill: this tile can share the screen with a
+    // Signal Neon hero, and only one static neon surface is allowed there.
     badge:      "bg-brand-steel text-on-badge",
   },
   light: {
@@ -103,7 +103,7 @@ const FRAME_CELL: Record<TileFrame, string> = {
  * Each Builder tile picks its frame — square, rectangle (two cells wide), circle, or
  * featured (the big card with a badge) — and its background: Graphite, light grey or
  * neon. Unset, the featured tile takes the section's featured background (Graphite by
- * default: the product stands out and the hero keeps the neon) and the rest are light
+ * default: the product stands out next to either hero style) and the rest are light
  * grey. A tile with no frame saved keeps the old rule: first featured, rest square.
  *
  * Each category appears once. A second tile for the same category is dropped: that is

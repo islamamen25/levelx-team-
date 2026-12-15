@@ -4,9 +4,20 @@
  * everything here; it cannot be imported by client code itself because it holds the
  * "use cache" config fetch.
  *
- * Neon budget: one static neon surface per screen (a neon hero, badge or tile), and at
- * most one large neon block per page. Interaction states — hover, focus, pressed — and
- * neon text on Graphite do not count. The full rules are at the top of app/globals.css.
+ * Neon budget (brand owner, 2026-12-15)
+ * · At most one static neon surface per viewport, and at most one large neon block per
+ *   page. Static = neon that shows without interaction: a Signal Neon hero, a neon
+ *   featured badge, a neon tile, a neon newsletter.
+ * · Not counted: the logo's neon core, interaction states (Add to Cart hover, focus and
+ *   pressed; text selection), and neon text on Graphite badges.
+ * · Signal Neon hero: it is the first screen's neon surface. The featured category tile,
+ *   badges and chips in that viewport stay Graphite or grey, and the newsletter is not
+ *   neon at the same time.
+ * · Standard hero: the page has no large neon block, unless the owner picks one campaign
+ *   section (the newsletter's Neon option, for example).
+ * · Volt and Soft lime are Signal Neon hero backgrounds only, never both on one screen.
+ *
+ * The rest of the colour rules are at the top of app/globals.css.
  */
 
 /** The "Add to cart" button has one look, fixed by the brand owner on 2026-12-15: Graphite,
@@ -37,7 +48,8 @@ export function cartButtonStyle(saved?: unknown): CartButtonStyle {
  *  Builder never offers a free colour (brand rule, 2026-12-14).
  *  graphite — #121416, white text: the page's one dark block
  *  light    — #F5F5F6, Graphite text
- *  lime     — #C1F11D neon, Graphite text: campaigns only, the hero is already neon */
+ *  lime     — #C1F11D neon, Graphite text: one campaign section, and only while the
+ *             hero is in its Standard style */
 export type SectionSurface = "graphite" | "light" | "lime";
 
 const SURFACE_HEX: Record<SectionSurface, [number, number, number]> = {

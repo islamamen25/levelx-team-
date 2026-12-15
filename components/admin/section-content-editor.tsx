@@ -114,13 +114,13 @@ const HERO_NEON_NOTICE =
 const NEWSLETTER_SURFACES: { value: SectionSurface; label: string; hint: string }[] = [
   { value: "graphite", label: "Graphite",   hint: "Recommended. The page's dark brand moment" },
   { value: "light",    label: "Light grey", hint: "Quiet, for a calm page" },
-  { value: "lime",     label: "Neon",       hint: "Campaigns only. The hero is already neon" },
+  { value: "lime",     label: "Neon",       hint: "Campaigns only. Not with the Signal Neon hero" },
 ];
 
 const FEATURED_SURFACES: { value: SectionSurface; label: string; hint: string }[] = [
-  { value: "graphite", label: "Graphite",   hint: "Recommended. The product pops and the hero keeps the neon" },
+  { value: "graphite", label: "Graphite",   hint: "Recommended. The product pops, next to either hero style" },
   { value: "light",    label: "Light grey", hint: "Same as the other tiles, only bigger" },
-  { value: "lime",     label: "Neon",       hint: "Campaigns only. The hero is already neon" },
+  { value: "lime",     label: "Neon",       hint: "Campaigns only. Not with the Signal Neon hero" },
 ];
 
 /** One tile's background. "Default" = unset: the featured background for a featured
