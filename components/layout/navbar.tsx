@@ -72,7 +72,7 @@ export function Navbar({ locale, categories }: NavbarProps) {
           scrolled ? "bg-bg-primary/95 backdrop-blur-sm" : "bg-bg-primary",
         ].join(" ")}
       >
-        <nav className="container-px mx-auto flex h-14 items-center gap-3">
+        <nav className="container-px mx-auto flex h-14 items-center md:gap-3">
           {/* Logo */}
           <Link
             href="/"
@@ -98,8 +98,11 @@ export function Navbar({ locale, categories }: NavbarProps) {
           {/* Spacer on mobile */}
           <div className="flex-1 md:hidden" />
 
-          {/* Actions row */}
-          <div className="flex items-center gap-1">
+          {/* Actions row. On phones the buttons touch and the row reaches 8px into the
+              side padding: that is what fits all five beside the logo at 360px, where
+              the Arabic page's "English" pill is the widest case. The icons keep their
+              spacing, as each sits in the middle of a 36px button. */}
+          <div className="-me-2 flex items-center md:me-0 md:gap-1">
             {/* Mobile search */}
             <button
               type="button"
@@ -156,7 +159,7 @@ export function Navbar({ locale, categories }: NavbarProps) {
             <Link
               href={basePath}
               locale={otherLocale as "en" | "ar"}
-              className="inline-flex h-8 items-center rounded-full bg-bg-card px-3 text-xs font-bold text-text-primary transition-colors hover:bg-bg-card-alt"
+              className="ms-1 inline-flex h-9 items-center rounded-full bg-bg-card px-2 text-xs font-bold text-text-primary transition-colors hover:bg-bg-card-alt md:ms-0 md:h-8 md:px-3"
             >
               {t("language")}
             </Link>
