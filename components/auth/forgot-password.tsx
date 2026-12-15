@@ -55,7 +55,7 @@ export function ForgotPassword({ locale }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-4 text-center text-xs font-semibold text-[var(--color-slate)] underline-offset-2 hover:text-[var(--color-mint)] hover:underline"
+        className="mt-4 text-center text-xs font-semibold text-[var(--color-slate)] underline-offset-2 hover:text-[var(--color-action)] hover:underline"
       >
         {locale === "ar" ? "نسيت كلمة المرور؟" : "Forgot your password?"}
       </button>
@@ -64,7 +64,7 @@ export function ForgotPassword({ locale }: Props) {
 
   if (status === "sent") {
     return (
-      <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+      <p className="mt-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-success">
         {locale === "ar"
           ? "تم إرسال رابط إعادة التعيين — تفقّد بريدك."
           : "Reset link sent — check your inbox."}
@@ -88,7 +88,7 @@ export function ForgotPassword({ locale }: Props) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={locale === "ar" ? "بريدك الإلكتروني" : "your email"}
-          className="min-w-0 flex-1 rounded-xl border border-[var(--color-iron)] px-3 py-2 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-mint)] focus:outline-none"
+          className="min-w-0 flex-1 rounded-xl border border-[var(--color-iron)] px-3 py-2 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-action)] focus:outline-none"
         />
         <button
           type="submit"
@@ -101,7 +101,7 @@ export function ForgotPassword({ locale }: Props) {
         </button>
       </div>
       {status === "error" && (
-        <p className="mt-2 text-xs text-red-600">{errorMsg}</p>
+        <p className="mt-2 text-xs text-status-danger">{errorMsg}</p>
       )}
     </form>
   );

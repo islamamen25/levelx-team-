@@ -41,7 +41,7 @@ export function PasswordInput({ id, name, locale, ...rest }: Props) {
         // pe- (padding-inline-end) not pr-: the toggle sits on the trailing edge,
         // which is the LEFT side in Arabic. A physical pr- would put the padding
         // on the wrong side of the RTL field and the text would run under the icon.
-        className="w-full rounded-xl border border-[var(--color-iron)] px-4 pe-11 py-2.5 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-mint)] focus:outline-none"
+        className="w-full rounded-xl border border-[var(--color-iron)] px-4 pe-11 py-2.5 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-action)] focus:outline-none"
       />
       <button
         type="button"
@@ -51,7 +51,7 @@ export function PasswordInput({ id, name, locale, ...rest }: Props) {
         // the field is only ~41px tall, so inset-y-0 would have silently produced
         // a 44x41 button that fails the target-size check by 3px. It overhangs the
         // field by ~1.5px top and bottom, which is invisible on a transparent button.
-        className="absolute end-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[var(--color-slate)] transition-colors hover:text-[var(--color-ceramic)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-mint)]"
+        className="absolute end-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[var(--color-slate)] transition-colors hover:text-[var(--color-ceramic)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-action)]"
         aria-label={
           shown
             ? isAr ? "إخفاء كلمة المرور" : "Hide password"

@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductSelectorModal } from "@/components/admin/product-selector-modal";
 import { SectionContentEditor } from "@/components/admin/section-content-editor";
-import type { BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride } from "@/lib/store-config";
+import type {
+  BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride, SectionSurface,
+} from "@/lib/store-config";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 // PageSection is intentionally re-declared here rather than imported from
@@ -31,6 +33,11 @@ export interface PageSection {
   tile_accent_color?: string;
   tile_text_color?: string;
   tile_text_size?:  "sm" | "md" | "lg";
+  featured_surface?: SectionSurface;
+  tile_sub_labels?:  boolean;
+  tile_layout?:      "featured" | "uniform";
+  show_all_tile?:    boolean;
+  surface?:     SectionSurface;
   slides?:      HeroSlideOverride[];
 }
 
@@ -42,7 +49,7 @@ export interface PageSection {
 const LAYOUT_ONLY = new Set(["hero", "categories", "newsletter", "trust"]);
 
 // Sections with a Builder-editable image/brands/tiles payload beyond visibility/order.
-const HAS_CONTENT_EDITOR = new Set(["featured", "brands", "categories", "hero"]);
+const HAS_CONTENT_EDITOR = new Set(["featured", "brands", "categories", "hero", "newsletter"]);
 
 // Built-in section icons / colours
 const SECTION_META: Record<string, { emoji: string; color: string }> = {
@@ -197,15 +204,15 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
                   </p>
                   {/* Product count pill — only for product sections */}
                   {!LAYOUT_ONLY.has(section.id) && (section.product_ids?.length ?? 0) > 0 && (
-                    <span className="text-[10px] font-semibold text-[var(--color-mint)]">
+                    <span className="text-[10px] font-semibold text-[var(--color-action)]">
                       · {section.product_ids!.length} product{section.product_ids!.length !== 1 ? "s" : ""}
                     </span>
                   )}
-                  {/* Per-category icon/colour lives on the Categories screen, not here —
-                      this strip only overrides shape/photo/label on top of it. */}
+                  {/* Category icons and names live on the Categories screen, not here —
+                      this section sets the tiles' frames, photos and backgrounds. */}
                   {section.id === "categories" && (
                     <span className="text-[10px] text-gray-300">
-                      · icons &amp; colours: Categories
+                      · icons &amp; names: Categories
                     </span>
                   )}
                 </div>
@@ -215,8 +222,8 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
               {HAS_CONTENT_EDITOR.has(section.id) && (
                 <button
                   onClick={() => setContentIdx(idx)}
-                  className="shrink-0 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-slate)] transition-all hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]"
-                  title="Edit this section's image, brands or tiles">
+                  className="shrink-0 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-slate)] transition-all hover:border-[var(--color-action)] hover:text-[var(--color-action)]"
+                  title="Edit this section's content and style">
                   <Pencil className="h-3 w-3" />
                   Edit content
                 </button>
@@ -229,8 +236,8 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
                   className={[
                     "shrink-0 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold transition-all",
                     (section.product_ids?.length ?? 0) > 0
-                      ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)] text-[var(--color-mint)]"
-                      : "border-gray-200 bg-white text-[var(--color-slate)] hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]",
+                      ? "border-[var(--color-action)] bg-[var(--color-action-soft)] text-[var(--color-action)]"
+                      : "border-gray-200 bg-white text-[var(--color-slate)] hover:border-[var(--color-action)] hover:text-[var(--color-action)]",
                   ].join(" ")}
                   title="Select products for this section">
                   <ShoppingBag className="h-3 w-3" />

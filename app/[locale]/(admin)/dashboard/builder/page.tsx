@@ -26,7 +26,7 @@ export default async function BuilderPage({ params }: Props) {
         {/* ── Page Header ── */}
         <div className="mb-8 flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-mint)] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-action)] mb-1">
               {locale === "ar" ? "لوحة التحكم" : "Admin CMS"}
             </p>
             <div className="flex items-center gap-3">

@@ -17,7 +17,7 @@ export async function TrustBanner({ locale }: TrustBannerProps) {
   const t = await getTranslations({ locale, namespace: "home" });
 
   return (
-    <section className="bg-[#F5F5F7] py-14 md:py-16" aria-label="Trust">
+    <section className="bg-bg-panel py-14 md:py-16" aria-label="Trust">
       <div className="container-px mx-auto">
         <h2
           className="mb-8 text-center text-ceramic"
@@ -31,7 +31,7 @@ export async function TrustBanner({ locale }: TrustBannerProps) {
               key={key}
               className="flex items-start gap-4 rounded-2xl border border-[var(--color-iron)] bg-white p-5 shadow-sm"
             >
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-mint-soft)] text-[var(--color-mint)]">
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-action-soft)] text-[var(--color-action)]">
                 <Icon className="h-5 w-5" strokeWidth={2} />
               </span>
               <div>

@@ -17,7 +17,13 @@ interface FilterSidebarProps {
   locale: string;
 }
 
-const CONDITIONS = ["Fair", "Good", "Excellent", "Premium"] as const;
+/** The availability checkboxes and the ?status= values they write. The condition
+    checkboxes (new/excellent/good…) that sat here were removed 2026-12-14 at the
+    owner's request: every listed product is one condition. */
+const STATUSES = [
+  { value: "in_stock", label: "filterInStock" },
+  { value: "on_sale",  label: "filterOnSale" },
+] as const;
 // حدود EGP — القيمة القديمة كانت بالجنيه الإسترليني (£200/£500/£800) وتقارَن
 // مباشرة مع عمود price بالجنيه المصري، فكل منتج كان يقع في الفئة الأخيرة.
 const PRICE_PRESETS = {
@@ -37,22 +43,19 @@ const PRICE_PRESETS = {
 
 export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps) {
   const t = useTranslations("plp");
-  // The `condition` namespace already carried ar/en labels; the checkboxes were
-  // rendering the raw enum value ("Fair", "Good") instead of using them.
-  const tCond = useTranslations("condition");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
 
-  const activeConditions = (searchParams.get("condition") ?? "").split(",").filter(Boolean);
+  const activeStatuses   = (searchParams.get("status")    ?? "").split(",").filter(Boolean);
   const activeBrands     = (searchParams.get("brand")     ?? "").split(",").filter(Boolean);
   const activeCategory   = searchParams.get("category") ?? "";
   const priceMin         = searchParams.get("priceMin") ?? "";
   const priceMax         = searchParams.get("priceMax") ?? "";
 
   const hasFilters =
-    activeConditions.length > 0 ||
+    activeStatuses.length > 0 ||
     activeBrands.length > 0 ||
     activeCategory !== "" ||
     priceMin !== "" ||
@@ -70,6 +73,8 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
    */
   function updateParams(changes: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
+    // New filters mean a new result set: start it from its first page.
+    params.delete("page");
     for (const [key, value] of Object.entries(changes)) {
       if (value) {
         params.set(key, value);
@@ -107,14 +112,14 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
         {hasFilters && (
           <button
             onClick={clearAll}
-            className="text-xs font-semibold text-[var(--color-mint)] hover:underline"
+            className="text-xs font-semibold text-[var(--color-action)] hover:underline"
           >
             {t("clearFilters")}
           </button>
         )}
       </div>
 
-      <Accordion multiple defaultValue={["category", "condition", "brand", "price"]}>
+      <Accordion multiple defaultValue={["category", "status", "brand", "price"]}>
         {/* ── Category ── */}
         <AccordionItem value="category">
           <AccordionTrigger>{t("filterCategory")}</AccordionTrigger>
@@ -129,7 +134,7 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
                     className={[
                       "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                       isActive
-                        ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)] text-[var(--color-mint)]"
+                        ? "border-[var(--color-action)] bg-[var(--color-action)] text-text-inverse"
                         : "border-[var(--color-iron)] text-ceramic hover:border-ceramic/60",
                     ].join(" ")}
                   >
@@ -141,20 +146,20 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
           </AccordionContent>
         </AccordionItem>
 
-        {/* ── Condition ── */}
-        <AccordionItem value="condition">
-          <AccordionTrigger>{t("filterCondition")}</AccordionTrigger>
+        {/* ── Availability ── */}
+        <AccordionItem value="status">
+          <AccordionTrigger>{t("filterStatus")}</AccordionTrigger>
           <AccordionContent>
             <div className="space-y-2">
-              {CONDITIONS.map((c) => (
-                <label key={c} className="flex cursor-pointer items-center gap-2.5">
+              {STATUSES.map((s) => (
+                <label key={s.value} className="flex cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
-                    checked={activeConditions.includes(c)}
-                    onChange={() => toggleList("condition", activeConditions, c)}
-                    className="h-4 w-4 rounded border-[var(--color-iron)] text-[var(--color-mint)] accent-[var(--color-mint)]"
+                    checked={activeStatuses.includes(s.value)}
+                    onChange={() => toggleList("status", activeStatuses, s.value)}
+                    className="h-4 w-4 rounded border-[var(--color-iron)] text-[var(--color-action)] accent-[var(--color-action)]"
                   />
-                  <span className="text-sm text-ceramic">{tCond(c.toLowerCase())}</span>
+                  <span className="text-sm text-ceramic">{t(s.label)}</span>
                 </label>
               ))}
             </div>
@@ -172,7 +177,7 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
                     type="checkbox"
                     checked={activeBrands.includes(b)}
                     onChange={() => toggleList("brand", activeBrands, b)}
-                    className="h-4 w-4 rounded border-[var(--color-iron)] accent-[var(--color-mint)]"
+                    className="h-4 w-4 rounded border-[var(--color-iron)] accent-[var(--color-action)]"
                   />
                   <span className="text-sm text-ceramic">{b}</span>
                 </label>
@@ -200,7 +205,7 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
                     className={[
                       "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                       active
-                        ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)] text-[var(--color-mint)]"
+                        ? "border-[var(--color-action)] bg-[var(--color-action)] text-text-inverse"
                         : "border-[var(--color-iron)] text-ceramic hover:border-ceramic",
                     ].join(" ")}
                   >
@@ -216,7 +221,7 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
                 placeholder={t("filterPriceMin")}
                 value={priceMin}
                 onChange={(e) => update("priceMin", e.target.value)}
-                className="w-full rounded-lg border border-[var(--color-iron)] px-3 py-2 text-sm text-ceramic focus:border-[var(--color-mint)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--color-iron)] px-3 py-2 text-sm text-ceramic focus:border-[var(--color-action)] focus:outline-none"
               />
               <span className="text-slate">–</span>
               <input
@@ -224,7 +229,7 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
                 placeholder={t("filterPriceMax")}
                 value={priceMax}
                 onChange={(e) => update("priceMax", e.target.value)}
-                className="w-full rounded-lg border border-[var(--color-iron)] px-3 py-2 text-sm text-ceramic focus:border-[var(--color-mint)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--color-iron)] px-3 py-2 text-sm text-ceramic focus:border-[var(--color-action)] focus:outline-none"
               />
             </div>
           </AccordionContent>

@@ -63,7 +63,8 @@ export function ProductSelectorModal({
   const toggle = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -77,7 +78,7 @@ export function ProductSelectorModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-xl rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
+      <DialogContent showCloseButton={false} className="max-w-xl rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
 
         {/* ── Header ── */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
@@ -137,12 +138,12 @@ export function ProductSelectorModal({
                     className={[
                       "w-full flex items-center gap-3 px-5 py-3 text-left transition-colors",
                       isSelected
-                        ? "bg-[var(--color-mint-soft)]"
+                        ? "bg-[var(--color-action-soft)]"
                         : "hover:bg-[var(--color-obsidian)]",
                     ].join(" ")}>
 
                     {/* Product image */}
-                    <div className="h-10 w-10 shrink-0 rounded-xl overflow-hidden bg-[#F5F5F7]">
+                    <div className="h-10 w-10 shrink-0 rounded-xl overflow-hidden bg-bg-card">
                       {product.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={product.image} alt={product.name}
@@ -176,7 +177,7 @@ export function ProductSelectorModal({
                     <div className={[
                       "h-5 w-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-all",
                       isSelected
-                        ? "bg-[var(--color-mint)] border-[var(--color-mint)]"
+                        ? "bg-[var(--color-action)] border-[var(--color-action)]"
                         : "border-gray-200 bg-white",
                     ].join(" ")}>
                       {isSelected && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
@@ -193,7 +194,7 @@ export function ProductSelectorModal({
           <div className="flex items-center gap-2">
             {selected.size > 0 ? (
               <>
-                <Badge className="bg-[var(--color-mint)] text-white text-xs px-2.5 py-0.5 hover:bg-[var(--color-mint)]">
+                <Badge className="bg-[var(--color-action)] text-white text-xs px-2.5 py-0.5 hover:bg-[var(--color-action)]">
                   {selected.size} selected
                 </Badge>
                 <button onClick={handleClear}

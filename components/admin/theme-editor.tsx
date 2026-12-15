@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { Lock, Plus } from "lucide-react";
+import { cartButtonStyle, type CartButtonStyle } from "@/lib/surfaces";
 
 export interface ThemeConfig {
   primary:   string;
@@ -11,210 +9,137 @@ export interface ThemeConfig {
   accent:    string;
   surface:   string;
   radius:    string;
+  /** Product-card "Add to cart" colours — see CartButtonStyle in lib/store-config.ts. */
+  cart_button?: CartButtonStyle;
 }
 
-// ── Preset palettes (Back Market / Apple inspired) ───────────────────────────
-const PRESETS: { name: string; theme: ThemeConfig }[] = [
-  {
-    name: "LevelX Mint",
-    theme: { primary: "#00A699", secondary: "#1D1D1F", accent: "#F5A623", surface: "#FFFFFF", radius: "0.75rem" },
-  },
-  {
-    name: "Apple Blue",
-    theme: { primary: "#0071E3", secondary: "#1D1D1F", accent: "#34C759", surface: "#FFFFFF", radius: "0.75rem" },
-  },
-  {
-    name: "Back Market",
-    theme: { primary: "#24BE90", secondary: "#1B1B1B", accent: "#FF6B35", surface: "#FFFFFF", radius: "0.5rem" },
-  },
-  {
-    name: "Midnight",
-    theme: { primary: "#6366F1", secondary: "#0F172A", accent: "#F59E0B", surface: "#FFFFFF", radius: "1rem" },
-  },
-  {
-    name: "Coral",
-    theme: { primary: "#FF6B6B", secondary: "#2D3748", accent: "#68D391", surface: "#FFFFFF", radius: "0.625rem" },
-  },
+/* The storefront palette is fixed in app/globals.css (the LEVEL X brand palette,
+   2026-12-14). This tab used to offer presets and free
+   colour pickers whose values overrode the design tokens at runtime; that override
+   was removed in lib/store-config.ts › buildThemeCSS(), so the pickers would now
+   silently do nothing. Rather than leave controls that don't work, the tab shows the
+   fixed palette. `value` / `onChange` stay in the signature so builder-client.tsx is
+   untouched and the saved `store_configuration.theme` row is preserved as-is.
+
+   One setting here does work (2026-12-14): the colours of the product cards' "Add to
+   cart" button. It is a choice between two fixed styles, not a free colour, so it
+   stays inside the palette. A third style, a neon button at rest, was removed the same
+   day — a grid of neon buttons breaks the one-neon-moment rule; a saved "lime" shows
+   (and saves) as "two". */
+
+const CART_BUTTON_OPTIONS: { value: CartButtonStyle; label: string; hint: string; rest: [string, string]; hover: [string, string] }[] = [
+  { value: "two", label: "Two colours", hint: "Graphite, neon on hover and keyboard focus", rest: ["#121416", "#FFFFFF"], hover: ["#E6FF00", "#121416"] },
+  { value: "ink", label: "Graphite",    hint: "Graphite only, Steel on hover",              rest: ["#121416", "#FFFFFF"], hover: ["#2D3038", "#FFFFFF"] },
 ];
 
-const RADIUS_OPTIONS = [
-  { label: "Sharp",   value: "0rem" },
-  { label: "Small",   value: "0.375rem" },
-  { label: "Default", value: "0.75rem" },
-  { label: "Large",   value: "1rem" },
-  { label: "Pill",    value: "1.5rem" },
+function CartButtonSample({ colours, label }: { colours: [string, string]; label: string }) {
+  return (
+    <span
+      className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10px] font-semibold"
+      style={{ backgroundColor: colours[0], color: colours[1] }}
+    >
+      <Plus className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+const PALETTE: { name: string; hex: string[]; role: string }[] = [
+  { name: "White",       hex: ["#FFFFFF"], role: "Page, header, cards" },
+  { name: "Light grey",  hex: ["#F5F5F6"], role: "Section panels, service rows, pill tabs" },
+  { name: "Border grey", hex: ["#E8E9EC"], role: "Dividers, card hover" },
+  { name: "Graphite",    hex: ["#121416"], role: "Text, buttons, badges, dark sections" },
+  { name: "Steel",       hex: ["#2D3038"], role: "Body text, hover" },
+  { name: "Muted",       hex: ["#4A4E58"], role: "Labels and metadata" },
+  { name: "Neon",        hex: ["#E6FF00"], role: "Logo core, hero, button hover, one featured badge" },
+  { name: "Status",      hex: ["#1E7A46", "#B45309", "#C42B2B"], role: "In stock, low stock, errors (small text only)" },
 ];
 
-const COLOR_FIELDS: { key: keyof ThemeConfig; label: string; desc: string }[] = [
-  { key: "primary",   label: "Primary",   desc: "CTAs, links, highlights" },
-  { key: "secondary", label: "Secondary", desc: "Text, navbar background" },
-  { key: "accent",    label: "Accent",    desc: "Badges, deals, alerts" },
-  { key: "surface",   label: "Surface",   desc: "Card & page background" },
-];
-
-const DEFAULT_THEME: ThemeConfig = PRESETS[0].theme;
-
-// ── Component ─────────────────────────────────────────────────────────────────
 interface ThemeEditorProps {
   value: ThemeConfig;
   onChange: (theme: ThemeConfig) => void;
 }
 
 export function ThemeEditor({ value, onChange }: ThemeEditorProps) {
-  const [activePreset, setActivePreset] = useState<string | null>("LevelX Mint");
-
-  const applyPreset = (preset: typeof PRESETS[0]) => {
-    setActivePreset(preset.name);
-    onChange(preset.theme);
-  };
-
-  const updateField = (key: keyof ThemeConfig, val: string) => {
-    setActivePreset(null); // custom
-    onChange({ ...value, [key]: val });
-  };
-
-  const reset = () => applyPreset(PRESETS[0]);
-
+  const cartStyle = cartButtonStyle(value.cart_button);
   return (
-    <div className="space-y-6">
-      {/* ── Preset Palettes ── */}
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-slate)] mb-3">
-          Brand Presets
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.name}
-              onClick={() => applyPreset(preset)}
-              className={[
-                "group relative flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all",
-                activePreset === preset.name
-                  ? "border-[var(--color-ceramic)] bg-white shadow-sm"
-                  : "border-gray-100 bg-[var(--color-obsidian)] hover:border-gray-200",
-              ].join(" ")}>
-              {/* Colour dots */}
-              <div className="flex gap-1">
-                {[preset.theme.primary, preset.theme.secondary, preset.theme.accent].map((c, i) => (
-                  <div key={i} className="h-3 w-3 rounded-full ring-1 ring-black/10"
-                    style={{ backgroundColor: c }} />
-                ))}
-              </div>
-              <span className="text-xs font-semibold text-[var(--color-ceramic)]">{preset.name}</span>
-              {activePreset === preset.name && (
-                <Check className="h-3 w-3 text-[var(--color-mint)] ml-auto" />
-              )}
-            </button>
-          ))}
+    <div className="space-y-5">
+      <div className="space-y-2.5 rounded-xl border border-[var(--color-iron)] bg-white p-4">
+        <div>
+          <p className="text-sm font-bold text-[var(--color-ceramic)]">Add-to-cart buttons</p>
+          <p className="mt-0.5 text-xs text-[var(--color-slate)]">
+            On the product cards and the product page. Graphite only, or Graphite that turns neon under the pointer and on keyboard focus. Save the page to apply.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Add to cart button colours">
+          {CART_BUTTON_OPTIONS.map((opt) => {
+            const on = cartStyle === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onChange({ ...value, cart_button: opt.value })}
+                className={[
+                  "space-y-2 rounded-xl border p-3 text-start transition-all",
+                  on
+                    ? "border-[var(--color-action)] ring-2 ring-[var(--color-action)]/15"
+                    : "border-gray-200 hover:border-gray-300",
+                ].join(" ")}
+              >
+                <span className="block text-xs font-bold text-[var(--color-ceramic)]">{opt.label}</span>
+                <span className="block text-[10px] text-[var(--color-slate)]">{opt.hint}</span>
+                <span className="grid grid-cols-2 gap-1.5">
+                  <CartButtonSample colours={opt.rest} label="Normal" />
+                  <CartButtonSample colours={opt.hover} label="Hover" />
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* ── Colour Pickers ── */}
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-slate)] mb-3">
-          Custom Colours
-        </p>
-        <div className="grid grid-cols-2 gap-4">
-          {COLOR_FIELDS.map(({ key, label, desc }) => (
-            <div key={key}
-              className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3">
-              {/* Native colour input */}
-              <div className="relative shrink-0">
-                <div className="h-10 w-10 rounded-xl ring-1 ring-black/10 overflow-hidden"
-                  style={{ backgroundColor: value[key] as string }}>
-                  <input
-                    type="color"
-                    value={value[key] as string}
-                    onChange={(e) => updateField(key, e.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    title={`Pick ${label} colour`}
-                  />
-                </div>
-              </div>
-              {/* Text input */}
-              <div className="flex-1 min-w-0">
-                <Label className="text-xs font-bold text-[var(--color-ceramic)] block mb-1">
-                  {label}
-                </Label>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    value={value[key] as string}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (/^#[0-9a-fA-F]{0,6}$/.test(v)) updateField(key, v);
-                    }}
-                    maxLength={7}
-                    className="h-7 px-2 font-mono text-xs border-gray-100 bg-[var(--color-obsidian)] w-24"
-                  />
-                  <span className="text-[10px] text-[var(--color-slate)] truncate">{desc}</span>
-                </div>
-              </div>
+      <div className="flex items-start gap-3 rounded-xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] p-4">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-ceramic)]" strokeWidth={2} />
+        <div>
+          <p className="text-sm font-bold text-[var(--color-ceramic)]">The store colours are fixed</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--color-slate)]">
+            The LEVEL X palette is set in code so every page follows the same rules. Each colour
+            below has one job. To change a colour, change the design tokens in{" "}
+            <span className="font-mono">app/globals.css</span>.
+          </p>
+        </div>
+      </div>
+
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {PALETTE.map(({ name, hex, role }) => (
+          <li
+            key={name}
+            className="flex items-center gap-3 rounded-xl border border-[var(--color-iron)] bg-white p-3"
+          >
+            <span className="flex h-10 w-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-black/10" aria-hidden>
+              {hex.map((h) => (
+                <span key={h} className="h-full flex-1" style={{ backgroundColor: h }} />
+              ))}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[var(--color-ceramic)]">
+                {name} <span className="font-mono font-normal text-[var(--color-slate)]">{hex.join(" · ")}</span>
+              </p>
+              <p className="truncate text-[11px] text-[var(--color-slate)]">{role}</p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Border Radius ── */}
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-slate)] mb-3">
-          Border Radius
-        </p>
-        <div className="flex gap-2">
-          {RADIUS_OPTIONS.map((r) => (
-            <button key={r.value} onClick={() => updateField("radius", r.value)}
-              className={[
-                "flex flex-col items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all",
-                value.radius === r.value
-                  ? "border-[var(--color-ceramic)] bg-white shadow-sm text-[var(--color-ceramic)]"
-                  : "border-gray-100 bg-[var(--color-obsidian)] text-[var(--color-slate)] hover:border-gray-200",
-              ].join(" ")}>
-              {/* Visual radius preview */}
-              <div className="h-6 w-6 border-2 border-current"
-                style={{ borderRadius: r.value === "1.5rem" ? "50%" : r.value }} />
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Live Preview Bar ── */}
-      <div className="rounded-2xl border border-gray-100 overflow-hidden">
-        <div className="px-4 py-2 bg-[var(--color-obsidian)] border-b border-gray-100">
-          <p className="text-xs font-semibold text-[var(--color-slate)]">Live Preview</p>
-        </div>
-        <div className="p-4 bg-white flex items-center gap-3 flex-wrap">
-          <button
-            className="px-4 py-2 text-sm font-semibold text-white transition-all"
-            style={{ backgroundColor: value.primary, borderRadius: value.radius }}>
-            Buy Now
-          </button>
-          <button
-            className="px-4 py-2 text-sm font-semibold text-white transition-all"
-            style={{ backgroundColor: value.secondary, borderRadius: value.radius }}>
-            View All
-          </button>
-          <span
-            className="px-2.5 py-1 text-xs font-bold text-white"
-            style={{ backgroundColor: value.accent, borderRadius: value.radius }}>
-            20% OFF
-          </span>
-          <div
-            className="h-8 w-32 border border-gray-100"
-            style={{ backgroundColor: value.surface, borderRadius: value.radius }}>
-            <div className="h-full flex items-center justify-center">
-              <span className="text-[10px] text-gray-400">Card Surface</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Reset */}
-      <button onClick={reset}
-        className="flex items-center gap-1.5 text-xs text-[var(--color-slate)] hover:text-[var(--color-ceramic)] transition-colors">
-        <RotateCcw className="h-3 w-3" /> Reset to LevelX defaults
-      </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-export { DEFAULT_THEME };
+export const DEFAULT_THEME: ThemeConfig = {
+  primary:   "#121416",
+  secondary: "#2D3038",
+  accent:    "#E6FF00",
+  surface:   "#FFFFFF",
+  radius:    "0.75rem",
+};

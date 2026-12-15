@@ -5,10 +5,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createSupabasePublicClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCategoryIdTree, collectCategoryDescendantIds } from "@/lib/queries/categories";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
+import { productWarranty, warrantyFromMonths, type Warranty } from "@/lib/warranty";
 
 export type ProductWithVariants = {
   product: DbProduct;
   variants: DbVariant[];
+  /** The product's own warranty period, if its specs state one (getProductBySlug only). */
+  warranty?: Warranty | null;
 };
 
 export async function getProductBySlug(slug: string, locale: string): Promise<ProductWithVariants | null> {
@@ -63,7 +66,81 @@ export async function getProductBySlug(slug: string, locale: string): Promise<Pr
     };
   }
 
-  return { product: localized, variants: variants ?? [] };
+  // The product's own warranty_months first (set in the dashboard or the table), then
+  // the specs text — the page language's first, then the base specs: a translation can
+  // leave the warranty out (two of the three products that state one, 2026-12-14).
+  // The store default is applied by the page, which has the store config.
+  const warranty =
+    warrantyFromMonths(product.warranty_months) ??
+    productWarranty(translation?.specs as Record<string, unknown> | null) ??
+    productWarranty(product.specs as Record<string, unknown> | null);
+
+  return { product: localized, variants: variants ?? [], warranty };
+}
+
+/** A product as a listing card shows it, its name already in the visitor's language. */
+export type ProductSummary = Pick<DbProduct, "id" | "name" | "slug" | "brand" | "images">;
+
+/**
+ * Swaps each product's name for its product_translations title in `locale`, when one
+ * exists and isn't blank — the same fallback rule getProductBySlug() applies. One
+ * query for the whole list. A failed lookup leaves the base names, rather than
+ * taking the page down over a translation.
+ */
+async function withTranslatedNames<T extends { id: string; name: string }>(
+  supabase: ReturnType<typeof createSupabasePublicClient>,
+  products: T[],
+  locale: string,
+): Promise<T[]> {
+  if (products.length === 0) return products;
+
+  const { data } = await supabase
+    .from("product_translations")
+    .select("product_id, title")
+    .eq("lang", locale)
+    .in("product_id", products.map((p) => p.id));
+
+  const titles = new Map<string, string>();
+  for (const row of data ?? []) {
+    if (row.title?.trim()) titles.set(row.product_id, row.title);
+  }
+  return products.map((p) => {
+    const title = titles.get(p.id);
+    return title ? { ...p, name: title } : p;
+  });
+}
+
+/**
+ * Every visible product in the given categories, for the category page, with names in
+ * `locale`. `categoryIds` is the category plus its descendants, already resolved by
+ * the caller (see collectCategoryDescendantIds). Unpaged: a category page lists its
+ * whole range. Visibility is the same rule as every other listing: active, has a slug,
+ * and has at least one variant (without one there is no price).
+ */
+export async function getProductsInCategories(
+  categoryIds: string[],
+  locale: string,
+): Promise<ProductSummary[]> {
+  "use cache";
+  cacheLife("hours");
+  // Both tags: a product edit and a category edit can each change this list.
+  cacheTag("products", "categories");
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("id, name, slug, brand, images, variants!inner(id)")
+    .in("category_id", categoryIds)
+    .eq("is_active", true)
+    .not("slug", "is", null)
+    .order("name");
+
+  if (error) throw new Error(`getProductsInCategories: ${error.message}`);
+
+  const products: ProductSummary[] = (data ?? []).map(({ id, name, slug, brand, images }) => ({
+    id, name, slug, brand, images,
+  }));
+  return withTranslatedNames(supabase, products, locale);
 }
 
 export async function generateStaticProductParams(): Promise<{ slug: string }[]> {
@@ -85,6 +162,7 @@ export async function generateStaticProductParams(): Promise<{ slug: string }[]>
 export async function getProductsByCategoryId(
   categoryId: string,
   excludeProductId: string,
+  locale: string,
   limit = 6,
 ): Promise<ProductWithVariants[]> {
   "use cache";
@@ -118,19 +196,28 @@ export async function getProductsByCategoryId(
     variantsByProduct[v.product_id].push(v);
   }
 
-  return products.map((p) => ({
+  const named = await withTranslatedNames(supabase, products, locale);
+  return named.map((p) => ({
     product: p,
     variants: variantsByProduct[p.id] ?? [],
   }));
 }
 
-export async function getProductsFiltered(params: {
+export type ProductFilters = {
+  /** Names come back in this language (product_translations), falling back to English. */
+  locale: string;
   categorySlug?: string;
   /** Plural: the sidebar renders checkboxes, so several may be active at once. */
   brands?: string[];
-  conditions?: string[];
+  /** Only products with a variant in stock (stock_quantity > 0). */
+  inStock?: boolean;
+  /** Only products with a discounted variant. A DB check constraint
+      (sale_price_below_regular) guarantees a set sale_price is below price, so
+      "has a sale_price" is the whole test. */
+  onSale?: boolean;
   priceMin?: number;
   priceMax?: number;
+  /** 1-based. A page past the last one falls back to page 1 (see getProductsPage). */
   page?: number;
   pageSize?: number;
   /** Explicit product ids — the Storefront Builder's "Pick Products" picker. When set,
@@ -138,12 +225,21 @@ export async function getProductsFiltered(params: {
       `page`/`pageSize` are ignored. Order is NOT preserved — Postgres's `IN (...)`
       returns rows in whatever order it likes; callers that care use orderByIds() below. */
   ids?: string[];
-}): Promise<ProductWithVariants[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("products");
+};
 
-  const { categorySlug, brands, conditions, priceMin, priceMax, page = 1, pageSize = 24, ids } = params;
+export type ProductPage = {
+  items: ProductWithVariants[];
+  /** Every product matching the filters, across all pages. */
+  total: number;
+  /** The page actually returned — 1 when the requested page was past the end. */
+  page: number;
+  pageSize: number;
+};
+
+async function queryProducts(params: ProductFilters): Promise<ProductPage> {
+  const { locale, categorySlug, brands, inStock, onSale, priceMin, priceMax, ids } = params;
+  const pageSize = params.pageSize ?? 24;
+  const page = Math.max(1, Math.floor(params.page ?? 1));
 
   const supabase = createSupabasePublicClient();
 
@@ -157,21 +253,35 @@ export async function getProductsFiltered(params: {
       .select("id")
       .eq("slug", categorySlug)
       .maybeSingle();
-    if (!cat?.id) return [];
+    if (!cat?.id) return { items: [], total: 0, page: 1, pageSize };
     categoryIds = collectCategoryDescendantIds(cat.id, await getCategoryIdTree());
   }
 
+  // `variants!inner`: a product is listed only when at least one of its variants passes
+  // the stock/sale/price filters below, and only those variants come back with it. The
+  // filters run in the database BEFORE .range() cuts the page, so every page is full
+  // and `count` is the real total. (They used to run on the variants of an already-cut
+  // page, so a price filter only ever searched the newest 24 products.)
   let query = supabase
     .from("products")
-    .select("*")
+    .select("*, variants!inner(*)", { count: "exact" })
     .eq("is_active", true)
     .not("slug", "is", null)
-    // Discovered while verifying this change: with no explicit order, .range() below had
-    // no stable basis to page on, so Featured/Bestsellers/Top brands — all calling this
-    // with no filter, differing only in pageSize — could each land on a different subset
-    // of `is_active` rows whenever candidates outnumbered the page. Same sort
-    // getProductsAdmin() already uses further down this file, now shared by both.
-    .order("created_at", { ascending: false });
+    // Newest first, with id as a tiebreaker: rows imported together share a
+    // created_at, and without one they could swap places between two page loads —
+    // showing a product twice and skipping another.
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .order("price", { referencedTable: "variants", ascending: true });
+
+  if (categoryIds) query = query.in("category_id", categoryIds);
+  if (brands?.length) query = query.in("brand", brands);
+  // Both apply to the same variant row: "in stock" + "on sale" means one variant
+  // that is both, not one of each.
+  if (inStock) query = query.gt("variants.stock_quantity", 0);
+  if (onSale) query = query.not("variants.sale_price", "is", null);
+  if (priceMin != null) query = query.gte("variants.price", priceMin);
+  if (priceMax != null) query = query.lte("variants.price", priceMax);
 
   // A pin list is a fixed set, not a page — applying .range() on top of .in() would
   // silently truncate a Builder pick longer than the default page size.
@@ -181,40 +291,42 @@ export async function getProductsFiltered(params: {
     query = query.range((page - 1) * pageSize, page * pageSize - 1);
   }
 
-  if (categoryIds) query = query.in("category_id", categoryIds);
-  if (brands?.length) query = query.in("brand", brands);
-
-  const { data: products, error } = await query;
-  if (error) throw new Error(`getProductsFiltered: ${error.message}`);
-  if (!products?.length) return [];
-
-  const productIds = products.map((p) => p.id);
-  let variantQuery = supabase
-    .from("variants")
-    .select("*")
-    .in("product_id", productIds)
-    .order("price", { ascending: true });
-
-  if (conditions?.length)
-    variantQuery = variantQuery.in(
-      "condition",
-      conditions as ("Premium" | "Excellent" | "Good" | "Fair")[],
-    );
-  if (priceMin != null) variantQuery = variantQuery.gte("price", priceMin);
-  if (priceMax != null) variantQuery = variantQuery.lte("price", priceMax);
-
-  const { data: variants } = await variantQuery;
-
-  const variantsByProduct: Record<string, DbVariant[]> = {};
-  for (const v of variants ?? []) {
-    if (!variantsByProduct[v.product_id]) variantsByProduct[v.product_id] = [];
-    variantsByProduct[v.product_id].push(v);
+  const { data, error, count } = await query;
+  if (error) {
+    // PGRST103 = the page starts past the last row (an old link after products were
+    // removed, or a hand-edited ?page=). Show the first page rather than an error.
+    if (error.code === "PGRST103" && page > 1) return queryProducts({ ...params, page: 1 });
+    throw new Error(`getProductsFiltered: ${error.message}`);
   }
 
-  // Only return products that have at least one matching variant
-  return products
-    .filter((p) => (variantsByProduct[p.id]?.length ?? 0) > 0)
-    .map((p) => ({ product: p, variants: variantsByProduct[p.id] }));
+  const rows = (data ?? []).map(({ variants, ...product }) => ({ product, variants }));
+  const named = await withTranslatedNames(
+    supabase,
+    rows.map((r) => r.product),
+    locale,
+  );
+  return {
+    items: named.map((product, i) => ({ product, variants: rows[i].variants })),
+    total: count ?? rows.length,
+    page,
+    pageSize,
+  };
+}
+
+/** One page of products plus the total, for the products listing and its page links. */
+export async function getProductsPage(params: ProductFilters): Promise<ProductPage> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+  return queryProducts(params);
+}
+
+/** Just the products — for the home sections, which never page. */
+export async function getProductsFiltered(params: ProductFilters): Promise<ProductWithVariants[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+  return (await queryProducts(params)).items;
 }
 
 /**

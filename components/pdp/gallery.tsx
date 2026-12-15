@@ -4,13 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { isRenderableImage } from "@/lib/images";
+import { DiscountBadge, ProductBadge } from "@/components/ui/discount-badge";
 
 interface GalleryProps {
   images: string[];
   productName: string;
+  /** Small badge in the corner of the main image (e.g. "Bestseller"): Graphite, neon text. */
+  badge?: string;
+  /** Admin's discount badge text — a round Graphite badge in the opposite corner. */
+  discountBadge?: string | null;
 }
 
-export function Gallery({ images, productName }: GalleryProps) {
+export function Gallery({ images, productName, badge, discountBadge }: GalleryProps) {
   const [active, setActive] = useState(0);
   // Cursor position over the main image, in %, while a pointer is hovering it —
   // drives the zoom transform-origin. null = not hovering, image sits at scale(1).
@@ -53,9 +58,12 @@ export function Gallery({ images, productName }: GalleryProps) {
     <div className="flex flex-col gap-3 sm:flex-row">
       {/* Main image — hover to zoom in (pointer devices; a touch tap just does nothing) */}
       <div className="order-1 min-w-0 flex-1 sm:order-2">
+        {/* Plain white stage, no pattern (owner's call, 2026-12-13). Photos are shown as
+            they are — no blend modes or filters (brand rule, 2026-12-14): the first
+            image is always a clean white-background shot. */}
         <div
           className={[
-            "relative aspect-square w-full overflow-hidden rounded-2xl border border-[var(--color-iron)] bg-[#F5F5F7]",
+            "relative aspect-square w-full overflow-hidden rounded-xl bg-bg-primary",
             hasImages ? "cursor-zoom-in" : "",
           ].join(" ")}
           onMouseMove={
@@ -71,12 +79,18 @@ export function Gallery({ images, productName }: GalleryProps) {
           }
           onMouseLeave={() => setZoomOrigin(null)}
         >
+          {discountBadge && (
+            <DiscountBadge text={discountBadge} shape="circle" size="lg" className="absolute start-4 top-4 z-10" />
+          )}
+          {badge && (
+            <ProductBadge text={badge} className="absolute end-4 top-4 z-10" />
+          )}
           {hasImages ? (
             <Image
               src={renderable[activeIndex]}
               alt={productName}
               fill
-              className="object-contain p-4 transition-transform duration-200 ease-out will-change-transform"
+              className="object-contain p-8 transition-transform duration-200 ease-out will-change-transform"
               style={
                 zoomOrigin
                   ? {
@@ -129,10 +143,10 @@ export function Gallery({ images, productName }: GalleryProps) {
                 aria-label={`${productName} image ${i + 1}`}
                 aria-current={i === activeIndex}
                 className={[
-                  "relative aspect-square w-16 flex-shrink-0 overflow-hidden rounded-xl border-2 bg-[#F5F5F7] transition-all duration-150",
+                  "relative aspect-square w-16 flex-shrink-0 overflow-hidden rounded-xl border-2 bg-bg-primary transition-all duration-150",
                   i === activeIndex
-                    ? "border-[var(--color-mint)] ring-1 ring-[var(--color-mint)]/30"
-                    : "border-[var(--color-iron)] hover:border-[var(--color-mint)]/50",
+                    ? "border-border-active"
+                    : "border-border-subtle hover:border-border-strong",
                 ].join(" ")}
               >
                 <Image

@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { z } from "zod";
+import { isRenderableImage } from "@/lib/images";
 
 // z.string().uuid() enforces strict RFC4122 (variant nibble must be 8/9/a/b).
 // This project's categories were seeded with memorable-but-non-compliant ids
@@ -36,6 +37,9 @@ const CategorySchema = z.object({
   icon:         z.string().max(40).nullable().optional(),
   color_key:    z.string().max(40).nullable().optional(),
   display_name: z.string().max(60).nullable().optional(),
+  // Photo for the header's category menu. Same host guard the storefront applies before
+  // rendering it (lib/images.ts); null clears it.
+  image_url:    z.string().refine(isRenderableImage, "Image host not allowed — upload the image instead").nullable().optional(),
 });
 
 // في Next.js 16.2 يتطلب revalidateTag الـ profile كـ argument ثانٍ
@@ -48,7 +52,10 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("categories")
-    .select("id, name, slug, parent_id, is_visible, in_carousel")
+    // Every field the categories page's edit form loads. This used to stop at
+    // in_carousel, so the form opened with icon, colour, order and short label blank,
+    // and saving wrote those blanks back over the real values.
+    .select("id, name, slug, parent_id, is_visible, in_carousel, sort_order, icon, color_key, display_name, image_url")
     .order("name");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(data);

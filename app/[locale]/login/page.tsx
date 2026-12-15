@@ -29,7 +29,7 @@ export default async function LoginPage({ params, searchParams }: Props) {
     <div className="flex min-h-screen items-center justify-center bg-white pt-24 pb-12">
       <div className="w-full max-w-sm px-6">
         {error && (
-          <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">
             {locale === "ar"
               ? "تعذّر تسجيل الدخول — حاول مرة أخرى"
               : "Could not sign you in — please try again"}

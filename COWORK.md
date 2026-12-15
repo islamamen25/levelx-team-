@@ -69,6 +69,7 @@ curl -X POST "$SITE_URL/api/revalidate" \
 | `images` | jsonb | NOT NULL, default `[]` — مصفوفة روابط |
 | `specs` | jsonb | NOT NULL, default `{}` — احتياطي، `{"مفتاح":"قيمة"}` |
 | `ai_metadata` | jsonb | NOT NULL, default `{}` |
+| `warranty_months` | smallint | nullable, 0–120 — **ضمان المنتج بالشهور** (12 = سنة، 24 = سنتين، **0 = بدون ضمان، وخانة الضمان بتختفي من صفحة المنتج**). فاضي ⇒ صفحة المنتج تقرا سطر «الضمان»/`Warranty` من الـspecs، وبعدها الضمان الافتراضي في Builder → Delivery & warranty. ⚠️ العمود موجود بس بعد migration `0011_warranty.sql` |
 
 ### `variants` — **بدونها المنتج مش هيظهر في القوائم**
 

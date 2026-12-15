@@ -17,17 +17,10 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export const CATEGORY_ICON_NAMES = Object.keys(CATEGORY_ICONS);
 
-/** Accent keys with matching --color-cat-<key> / -soft pairs in globals.css. */
-export const CATEGORY_COLOR_KEYS = [
-  "smartphones", "laptops", "tablets", "consoles",
-  "watches", "audio", "home", "deals",
-] as const;
-
 export function resolveIcon(name: string | null | undefined): LucideIcon {
   return (name && CATEGORY_ICONS[name]) || ShoppingBag;
 }
 
-/** Falls back to a stable colour from the palette when none is set. */
-export function resolveColorKey(key: string | null | undefined, index: number): string {
-  return key || CATEGORY_COLOR_KEYS[index % CATEGORY_COLOR_KEYS.length];
-}
+// Per-category colours (`categories.color_key` and the --color-cat-* tokens) were
+// removed 2026-12-14: categories are neutral — light grey tiles, Graphite text and
+// icons. The DB column stays; nothing reads it.

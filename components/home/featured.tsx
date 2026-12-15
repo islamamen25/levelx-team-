@@ -72,8 +72,8 @@ export async function Featured({ locale, imageUrl, productIds, chips: chipsOverr
   // Pinned: the admin's exact pick, in their order — no re-sort. Automatic: top 8 by
   // whatever the store has, then sorted below by biggest discount.
   const results = pinned
-    ? orderByIds(await getProductsFiltered({ ids: productIds }), productIds!)
-    : await getProductsFiltered({ pageSize: 8 });
+    ? orderByIds(await getProductsFiltered({ locale, ids: productIds }), productIds!)
+    : await getProductsFiltered({ locale, pageSize: 8 });
 
   const deals = pinned
     ? results
@@ -132,9 +132,9 @@ export async function Featured({ locale, imageUrl, productIds, chips: chipsOverr
                       href={chip.href as never}
                       locale={locale as "en" | "ar"}
                       className={[
-                        "flex flex-col items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-center transition-all duration-200 hover:border-[var(--color-mint)] hover:shadow-sm",
+                        "flex flex-col items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-center transition-all duration-200 hover:border-[var(--color-action)] hover:shadow-sm",
                         i === 0
-                          ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)]"
+                          ? "border-[var(--color-action)] bg-[var(--color-action-soft)]"
                           : "border-[var(--color-iron)] bg-white",
                       ].join(" ")}
                       style={{ minWidth: "80px" }}

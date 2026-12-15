@@ -55,7 +55,7 @@ export default function LocaleError({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="min-h-11 rounded-full bg-[var(--color-mint)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-mint-hover)]"
+            className="min-h-11 rounded-full bg-[var(--color-action)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-action-hover)]"
           >
             {copy.retry}
           </button>
@@ -63,7 +63,7 @@ export default function LocaleError({
               than a client-side transition through the router that just failed. */}
           <a
             href={`/${isArabic ? "ar" : "en"}/products`}
-            className="inline-flex min-h-11 items-center rounded-full border border-[var(--color-iron)] px-6 py-3 text-sm font-bold text-ceramic transition hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]"
+            className="inline-flex min-h-11 items-center rounded-full border border-[var(--color-iron)] px-6 py-3 text-sm font-bold text-ceramic transition hover:border-[var(--color-action)] hover:text-[var(--color-action)]"
           >
             {copy.shop}
           </a>

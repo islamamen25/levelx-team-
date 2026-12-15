@@ -59,7 +59,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-[min(500px,calc(100dvh-6rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[var(--color-iron)] bg-white shadow-[0_24px_60px_-20px_oklch(0_0_0/0.15)]">
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[var(--color-iron)] bg-[var(--color-mint)] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[var(--color-iron)] bg-[var(--color-action)] px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
             <MessageCircle className="h-4 w-4 text-white" strokeWidth={2} />
@@ -92,9 +92,9 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           {status === "streaming" && (
             <div className="flex justify-start">
               <div className="flex items-center gap-1 rounded-2xl bg-[var(--color-obsidian)] px-4 py-3">
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "0ms" }} />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "150ms" }} />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "300ms" }} />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "0ms" }} />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "150ms" }} />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "300ms" }} />
               </div>
             </div>
           )}
@@ -113,12 +113,12 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("placeholder")}
-            className="flex-1 rounded-xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] outline-none transition-colors placeholder:text-[var(--color-slate)] focus:border-[var(--color-mint)]"
+            className="flex-1 rounded-xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] outline-none transition-colors placeholder:text-[var(--color-slate)] focus:border-[var(--color-action)]"
           />
           <button
             type="submit"
             disabled={!input.trim() || status === "streaming"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-mint)] text-white transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-40"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-action)] text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-40"
             aria-label={t("send")}
           >
             <Send className="h-4 w-4" strokeWidth={2} />

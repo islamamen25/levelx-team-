@@ -6,8 +6,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { MONTHLY_DATA } from "@/lib/mock-dashboard";
 
 const chartConfig: ChartConfig = {
-  revenue: { label: "Revenue", color: "#00A699" },
-  target:  { label: "Target",  color: "#D2D2D7" },
+  revenue: { label: "Revenue", color: "var(--color-action)" },
+  target:  { label: "Target",  color: "var(--color-border-strong)" },
 };
 
 export function GmvChart() {
@@ -19,32 +19,28 @@ export function GmvChart() {
       <div dir="ltr">
         <ChartContainer config={chartConfig} className="h-[260px] w-full">
           <AreaChart data={MONTHLY_DATA} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#6E6E73" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" vertical={false} />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#6E6E73" }}
+              tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
               tickFormatter={(v) => `${(v / 1000).toFixed(0)}k EGP`}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <defs>
-              <linearGradient id="fillRevenue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00A699" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#00A699" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
+            {/* Flat fill, no gradient (brand rule, 2026-12-14). */}
             <Area
               dataKey="revenue"
               type="monotone"
-              fill="url(#fillRevenue)"
-              stroke="#00A699"
+              fill="var(--color-action)"
+              fillOpacity={0.06}
+              stroke="var(--color-action)"
               strokeWidth={2}
             />
             <Line
               dataKey="target"
               type="monotone"
-              stroke="#D2D2D7"
+              stroke="var(--color-border-strong)"
               strokeWidth={1.5}
               strokeDasharray="5 5"
               dot={false}

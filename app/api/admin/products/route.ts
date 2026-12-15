@@ -94,6 +94,10 @@ const CreateProductSchema = z.object({
   // Per-language title/description/specs shown on the storefront. Optional —
   // languages with no meaningful content are omitted by the admin form.
   translations: z.array(TranslationSchema).default([]),
+  // This product's warranty in months (migration 0011): 0 = no warranty at all,
+  // null = not set (specs text, then the store default). The form sends it only once
+  // the column exists or the admin picks something.
+  warranty_months: z.number().int().min(0).max(120).nullable().optional(),
 });
 
 // CreateProductSchema.partial() makes every field optional, but a field

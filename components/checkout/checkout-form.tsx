@@ -8,6 +8,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
+import { BidiName } from "@/components/ui/bidi-name";
 
 interface CheckoutFormProps {
   locale: string;
@@ -21,7 +22,7 @@ const MAX_QTY = 99;
 
 
 const inputClass =
-  "w-full rounded-xl border border-[var(--color-iron)] bg-white px-4 py-3 text-sm text-ceramic placeholder:text-slate focus:border-[var(--color-mint)] focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)]/15 transition-colors";
+  "w-full rounded-xl border border-[var(--color-iron)] bg-white px-4 py-3 text-sm text-ceramic placeholder:text-slate focus:border-[var(--color-action)] focus:outline-none focus:ring-2 focus:ring-[var(--color-action)]/15 transition-colors";
 
 const labelClass = "block text-xs font-semibold uppercase tracking-wider text-slate mb-1.5";
 
@@ -102,7 +103,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
         <Link
           href="/products"
           locale={locale as "en" | "ar"}
-          className="mt-6 rounded-full bg-[var(--color-mint)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-mint-hover)]"
+          className="mt-6 rounded-full bg-[var(--color-action)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-action-hover)]"
         >
           {t("continueShopping")}
         </Link>
@@ -114,7 +115,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   if (placedNumber) {
     return (
       <div className="container-px mx-auto flex flex-col items-center justify-center py-24 text-center">
-        <CheckCircle2 className="h-16 w-16 text-emerald-500" strokeWidth={1.5} />
+        <CheckCircle2 className="h-16 w-16 text-status-success" strokeWidth={1.5} />
         <h1 className="mt-6 text-2xl font-extrabold text-ceramic">{t("orderPlaced")}</h1>
 
         {/* The order number is the customer's only handle on this order — they
@@ -132,7 +133,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
         <Link
           href="/"
           locale={locale as "en" | "ar"}
-          className="mt-6 rounded-full bg-[var(--color-mint)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-mint-hover)]"
+          className="mt-6 rounded-full bg-[var(--color-action)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-action-hover)]"
         >
           {t("backToStore")}
         </Link>
@@ -162,14 +163,15 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
             <ul className="mb-5 space-y-4">
               {items.map((item) => (
                 <li key={item.key} className="flex items-start gap-3">
+                  {/* Flat placeholder (#E8E9EC). item.gradient is ignored: carts saved before
+                      2026-12-14 still carry a gradient string, and the brand has none. */}
                   <div
-                    className="h-16 w-16 flex-shrink-0 rounded-xl border border-[var(--color-iron)]"
-                    style={{ background: item.gradient }}
+                    className="h-16 w-16 flex-shrink-0 rounded-xl border border-[var(--color-iron)] bg-bg-card-alt"
                     aria-hidden
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate">{item.brand}</p>
-                    <p className="text-sm font-semibold text-ceramic leading-snug">{item.productName}</p>
+                    <p dir="auto" className="text-sm font-semibold text-ceramic leading-snug"><BidiName text={item.productName} /></p>
                     <p className="mt-0.5 text-[11px] text-slate">
                       {item.condition} · {item.specs} · {item.colour}
                     </p>
@@ -198,7 +200,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                       <button
                         type="button"
                         onClick={() => removeItem(item.key)}
-                        className="ms-auto flex h-6 w-6 items-center justify-center rounded-full text-slate transition hover:text-red-500"
+                        className="ms-auto flex h-6 w-6 items-center justify-center rounded-full text-slate transition hover:text-status-danger"
                         aria-label="Remove"
                       >
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
@@ -221,7 +223,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 {shipping > 0 ? (
                   <span className="font-semibold text-ceramic">{formatEGP(shipping, locale)}</span>
                 ) : (
-                  <span className="font-semibold text-[var(--color-mint)]">{t("shippingFree")}</span>
+                  <span className="font-semibold text-[var(--color-action)]">{t("shippingFree")}</span>
                 )}
               </div>
               <div className="flex justify-between border-t border-[var(--color-iron)] pt-3 text-base font-extrabold text-ceramic">
@@ -239,7 +241,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 { Icon: ShieldCheck,  label: t("trustReturns")  },
               ].map(({ Icon, label }) => (
                 <div key={label} className="flex items-center gap-1 text-[10px] text-slate">
-                  <Icon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-mint)]" strokeWidth={2} />
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-action)]" strokeWidth={2} />
                   {label}
                 </div>
               ))}
@@ -258,7 +260,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
               <Link
                 href="/login"
                 locale={locale as "en" | "ar"}
-                className="font-semibold text-[var(--color-mint)] hover:underline"
+                className="font-semibold text-[var(--color-action)] hover:underline"
               >
                 {t("signIn")}
               </Link>
@@ -350,8 +352,8 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
               <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-ceramic">
                 {t("payment")}
               </h2>
-              <div className="flex items-start gap-3 rounded-2xl border border-[var(--color-mint)] bg-[var(--color-mint-soft)] p-4">
-                <Banknote className="mt-0.5 h-5 w-5 flex-shrink-0 text-[var(--color-mint)]" strokeWidth={2} aria-hidden />
+              <div className="flex items-start gap-3 rounded-2xl border border-[var(--color-action)] bg-[var(--color-action-soft)] p-4">
+                <Banknote className="mt-0.5 h-5 w-5 flex-shrink-0 text-[var(--color-action)]" strokeWidth={2} aria-hidden />
                 <div>
                   <p className="text-sm font-bold text-ceramic">{t("codTitle")}</p>
                   <p className="mt-1 text-xs leading-relaxed text-slate">{t("codNotice")}</p>
@@ -362,14 +364,14 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
             {/* Submit */}
             <div>
               {error && (
-                <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-center text-sm font-semibold text-red-700">
+                <p role="alert" className="mb-3 rounded-xl bg-bg-card px-4 py-3 text-center text-sm font-semibold text-status-danger">
                   {error}
                 </p>
               )}
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--color-mint)] py-4 text-sm font-bold text-white transition-colors hover:bg-[var(--color-mint-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--color-action)] py-4 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Banknote className="h-4 w-4" strokeWidth={2.5} aria-hidden />
                 {submitting ? t("placing") : `${t("placeOrder")} · ${formatEGP(total, locale)}`}

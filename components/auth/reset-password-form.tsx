@@ -54,7 +54,7 @@ export function ResetPasswordForm({ locale }: Props) {
 
   if (status === "done") {
     return (
-      <p className="text-sm font-semibold text-emerald-600">
+      <p className="text-sm font-semibold text-status-success">
         {locale === "ar" ? "تم تحديث كلمة المرور، جارٍ تحويلك..." : "Password updated, redirecting..."}
       </p>
     );
@@ -63,7 +63,7 @@ export function ResetPasswordForm({ locale }: Props) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {status === "error" && (
-        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{errorMsg}</div>
+        <div className="rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">{errorMsg}</div>
       )}
 
       <div>
@@ -97,7 +97,7 @@ export function ResetPasswordForm({ locale }: Props) {
       <button
         type="submit"
         disabled={status === "loading"}
-        className="mt-2 w-full rounded-full bg-[var(--color-mint)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+        className="mt-2 w-full rounded-full bg-[var(--color-action)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-50"
       >
         {status === "loading"
           ? (locale === "ar" ? "جارٍ الحفظ..." : "Saving...")

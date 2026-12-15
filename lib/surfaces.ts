@@ -1,0 +1,56 @@
+/**
+ * Named style choices for the Storefront Builder — client-safe: no server imports, so
+ * the Builder (a client component) can use these helpers. lib/store-config.ts re-exports
+ * everything here; it cannot be imported by client code itself because it holds the
+ * "use cache" config fetch.
+ */
+
+/** "two" — Graphite, turns neon with Graphite text on hover and keyboard focus (default)
+ *  "ink" — Graphite only, Steel on hover
+ *  A third style, "lime" (a neon button at rest), was removed 2026-12-14: a grid of neon
+ *  buttons breaks the one-neon-moment rule. A saved "lime" reads as "two". */
+export type CartButtonStyle = "two" | "ink";
+
+/** CSS for each CartButtonStyle: [background, text, hover background, hover text]. */
+export const CART_BUTTON_VARS: Record<CartButtonStyle, [string, string, string, string]> = {
+  two:  ["var(--color-action)", "var(--color-text-inverse)", "var(--color-accent-lime)", "var(--color-text-on-lime)"],
+  ink:  ["var(--color-action)", "var(--color-text-inverse)", "var(--color-action-hover)", "var(--color-text-inverse)"],
+};
+
+/** A saved cart_button value as a current style; anything unknown (incl. "lime") ⇒ "two". */
+export function cartButtonStyle(value: unknown): CartButtonStyle {
+  return value === "ink" ? "ink" : "two";
+}
+
+/** A named background for a home-page section or tile. Fixed choices only — the
+ *  Builder never offers a free colour (brand rule, 2026-12-14).
+ *  graphite — #121416, white text: the page's one dark block
+ *  light    — #F5F5F6, Graphite text
+ *  lime     — #E6FF00 neon, Graphite text: campaigns only, the hero is already neon */
+export type SectionSurface = "graphite" | "light" | "lime";
+
+const SURFACE_HEX: Record<SectionSurface, [number, number, number]> = {
+  graphite: [0x12, 0x14, 0x16],
+  light:    [0xf5, 0xf5, 0xf6],
+  lime:     [0xe6, 0xff, 0x00],
+};
+
+/** A saved colour as the nearest SectionSurface. Reads old free-colour values (e.g. a
+    tile's `bg_color` hex) without rewriting them; the Builder writes the named choice
+    the next time the admin saves. Returns undefined for anything that is not a hex. */
+export function nearestSurface(hex: string | undefined | null): SectionSurface | undefined {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return undefined;
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  let best: SectionSurface = "light";
+  let bestD = Infinity;
+  for (const [name, ref] of Object.entries(SURFACE_HEX) as [SectionSurface, [number, number, number]][]) {
+    const d = ref.reduce((sum, v, i) => sum + (v - rgb[i]) ** 2, 0);
+    if (d < bestD) { bestD = d; best = name; }
+  }
+  return best;
+}
+
+/** A saved surface value as a current one; anything else ⇒ undefined (the default). */
+export function sectionSurface(value: unknown): SectionSurface | undefined {
+  return value === "graphite" || value === "light" || value === "lime" ? value : undefined;
+}

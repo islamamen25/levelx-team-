@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ThemeEditor, type ThemeConfig } from "@/components/admin/theme-editor";
 import { SectionManager, type PageSection } from "@/components/admin/section-manager";
 import { DeliveryEditor } from "@/components/admin/delivery-editor";
+import { WarrantySelect } from "@/components/admin/warranty-select";
 import type { DeliveryConfig } from "@/lib/delivery";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -14,6 +15,8 @@ interface StoreConfig {
   theme:    ThemeConfig;
   layout:   PageSection[];
   delivery: DeliveryConfig;
+  /** Store default warranty in months; undefined ⇒ migration 0011 not applied yet. */
+  warrantyMonths?: number | null;
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -43,13 +46,27 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
     setStatus("idle");
   }, []);
 
+  // The default-warranty column arrives with migration 0011. Until then the control is
+  // shown disabled and the save leaves the key out, so it can't fail the whole save.
+  const warrantyReady = initial.warrantyMonths !== undefined;
+  const updateWarranty = useCallback((warrantyMonths: number | null) => {
+    setConfig((c) => ({ ...c, warrantyMonths }));
+    setIsDirty(true);
+    setStatus("idle");
+  }, []);
+
   const save = async () => {
     setStatus("saving");
     try {
       const res = await fetch("/api/admin/store-config", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: config.theme, layout: config.layout, delivery: config.delivery }),
+        body: JSON.stringify({
+          theme: config.theme,
+          layout: config.layout,
+          delivery: config.delivery,
+          ...(warrantyReady ? { warranty_months: config.warrantyMonths ?? null } : {}),
+        }),
       });
       if (!res.ok) throw new Error(await res.text());
       setStatus("saved");
@@ -123,7 +140,7 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
               text-[var(--color-slate)]">
             <LayoutGrid className="h-4 w-4" />
             Section Manager
-            <span className="ml-1 rounded-full bg-[var(--color-mint)] px-2 py-0.5 text-[10px] font-bold text-white">
+            <span className="ml-1 rounded-full bg-[var(--color-action)] px-2 py-0.5 text-[10px] font-bold text-white">
               {config.layout.filter((s) => s.visible).length}
             </span>
           </TabsTrigger>
@@ -132,7 +149,7 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
               data-active:bg-white data-active:shadow-sm data-active:text-[var(--color-ceramic)]
               text-[var(--color-slate)]">
             <Truck className="h-4 w-4" />
-            Delivery
+            Delivery &amp; warranty
           </TabsTrigger>
         </TabsList>
 
@@ -172,6 +189,35 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
               </p>
             </div>
             <DeliveryEditor value={config.delivery} onChange={updateDelivery} />
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <div className="mb-4">
+              <h2 className="text-base font-bold text-[var(--color-ceramic)]">Default warranty</h2>
+              <p className="text-xs text-[var(--color-slate)] mt-0.5">
+                Shown on the product page of every product that has no warranty of its own. Set a
+                product&apos;s own period in Catalog → product → Basic info → Warranty, or in the
+                <code className="mx-1 rounded bg-gray-50 px-1 font-mono text-[11px]">warranty_months</code>
+                column of the products table (12 = 1 year).
+              </p>
+            </div>
+            <div className="max-w-xs space-y-1.5">
+              <label htmlFor="default-warranty" className="text-xs font-semibold text-[var(--color-ceramic)]">
+                Default period
+              </label>
+              <WarrantySelect
+                id="default-warranty"
+                value={config.warrantyMonths ?? null}
+                onChange={updateWarranty}
+                emptyLabel="No default"
+                disabled={!warrantyReady}
+              />
+              <p className="text-[11px] leading-snug text-[var(--color-slate)]">
+                {warrantyReady
+                  ? "No default: a product without its own period shows \"Warranty on every device\" with no length."
+                  : "Needs a database update (migration 0011) before it can be saved."}
+              </p>
+            </div>
           </div>
         </TabsContent>
       </Tabs>

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -9,8 +10,9 @@ import {
   collectCategoryDescendantIds,
 } from "@/lib/queries/categories";
 import type { CategoryFlat, CategoryNode } from "@/lib/queries/categories";
-import { createSupabasePublicClient } from "@/lib/supabase/server";
-import { cacheLife, cacheTag } from "next/cache";
+import { getProductsInCategories } from "@/lib/queries/products";
+import { isRenderableImage } from "@/lib/images";
+import { BidiName } from "@/components/ui/bidi-name";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -28,43 +30,13 @@ export async function generateMetadata({ params }: Props) {
   const { locale, slug } = await params;
   const [category, t] = await Promise.all([
     getCategoryBySlug(slug, locale),
-    getTranslations({ locale, namespace: "plp" }),
+    getTranslations({ locale, namespace: "category" }),
   ]);
   if (!category) return { title: "Not Found" };
   return {
     title: `${category.name} — LevelX`,
-    description: `Browse our full collection of ${category.name} products.`,
+    description: t("metaDescription", { name: category.name }),
   };
-}
-
-// ─── منتجات القسم ─────────────────────────────────────────────────────────────
-type ProductRow = {
-  id:          string;
-  name:        string;
-  description: string | null;
-  slug:        string | null;
-  brand:       string | null;
-  images:      unknown;
-  is_active:   boolean;
-};
-
-// categoryIds = the clicked category plus every descendant id (see
-// collectCategoryDescendantIds) — real inventory is tagged at leaf categories, so a
-// parent category page needs its whole subtree, not just an exact id match.
-async function getProductsByCategory(categoryIds: string[]): Promise<ProductRow[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("categories");
-
-  const supabase = createSupabasePublicClient();
-  const { data } = await supabase
-    .from("products")
-    .select("id, name, description, slug, brand, images, is_active")
-    .in("category_id", categoryIds)
-    .eq("is_active", true)
-    .not("slug", "is", null)
-    .order("name");
-  return (data ?? []) as ProductRow[];
 }
 
 // ─── Breadcrumb Helper ────────────────────────────────────────────────────────
@@ -83,17 +55,20 @@ function buildCrumbs(current: CategoryFlat, all: CategoryFlat[]): CategoryFlat[]
 export default async function CategoryPage({ params }: Props) {
   const { locale, slug } = await params;
 
-  const [category, allCategories, tree, idTree] = await Promise.all([
+  const [category, allCategories, tree, idTree, t] = await Promise.all([
     getCategoryBySlug(slug, locale),
     getCategoryFlat(locale),
     getCategoryTree(locale),
     getCategoryIdTree(),
+    getTranslations({ locale, namespace: "category" }),
   ]);
 
   if (!category) notFound();
 
+  // The clicked category plus every descendant: real inventory is tagged at leaf
+  // categories, so a parent category page needs its whole subtree.
   const categoryIds = collectCategoryDescendantIds(category.id, idTree);
-  const products = await getProductsByCategory(categoryIds);
+  const products = await getProductsInCategories(categoryIds, locale);
   const crumbs   = buildCrumbs(category, allCategories);
   const children = (tree.find((n) => n.slug === slug) ??
     tree.flatMap((n) => n.children).find((n) => n.slug === slug))?.children ?? [];
@@ -103,11 +78,11 @@ export default async function CategoryPage({ params }: Props) {
       <div className="container-px mx-auto py-8 md:py-10 space-y-6">
 
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb">
+        <nav aria-label={t("breadcrumb")}>
           <ol className="flex flex-wrap items-center gap-1 text-sm text-[var(--color-slate)]">
             <li>
               <Link href="/" locale={locale as "en" | "ar"} className="hover:text-[var(--color-ceramic)]">
-                Home
+                {t("home")}
               </Link>
             </li>
             {crumbs.map((crumb, i) => (
@@ -117,7 +92,7 @@ export default async function CategoryPage({ params }: Props) {
                   <span className="text-[var(--color-ceramic)] font-semibold">{crumb.name}</span>
                 ) : (
                   <Link
-                    href={`/category/${crumb.slug}` as any}
+                    href={`/category/${crumb.slug}`}
                     locale={locale as "en" | "ar"}
                     className="hover:text-[var(--color-ceramic)]"
                   >
@@ -137,9 +112,12 @@ export default async function CategoryPage({ params }: Props) {
           >
             {category.name}
           </h1>
-          <span className="text-sm text-[var(--color-slate)]">
-            {products.length} {products.length === 1 ? "product" : "products"}
-          </span>
+          {/* An empty category says so in the message below — no "0 products" here. */}
+          {products.length > 0 && (
+            <span className="text-sm text-[var(--color-slate)]">
+              {t("count", { count: products.length })}
+            </span>
+          )}
         </div>
 
         {/* أقسام فرعية — إن وجدت */}
@@ -148,7 +126,7 @@ export default async function CategoryPage({ params }: Props) {
             {children.map((child: CategoryNode) => (
               <Link
                 key={child.id}
-                href={`/category/${child.slug}` as any}
+                href={`/category/${child.slug}`}
                 locale={locale as "en" | "ar"}
                 className="rounded-full border border-[var(--color-iron)] px-4 py-1.5
                            text-sm font-medium text-[var(--color-ceramic)]
@@ -164,23 +142,28 @@ export default async function CategoryPage({ params }: Props) {
         {products.length > 0 ? (
           <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => {
-              const cover = Array.isArray(p.images) ? p.images[0] : null;
+              // next/image throws on a host next.config doesn't allow, and this page
+              // has no error boundary — so a cover it can't render gets the placeholder.
+              const first = Array.isArray(p.images) ? p.images[0] : null;
+              const cover = typeof first === "string" && isRenderableImage(first) ? first : null;
               return (
                 <li key={p.id}>
                   <Link
-                    href={p.slug ? (`/products/${p.slug}` as any) : ("/products" as any)}
+                    href={p.slug ? `/products/${p.slug}` : "/products"}
                     locale={locale as "en" | "ar"}
                     className="group block bg-white border border-[var(--color-iron)]
                                rounded-2xl overflow-hidden hover:shadow-lg
                                hover:border-[var(--color-slate)] transition-all"
                   >
                     {/* صورة */}
-                    <div className="aspect-square bg-[var(--color-surface)] overflow-hidden">
+                    <div className="relative aspect-square bg-[var(--color-surface)] overflow-hidden">
                       {cover ? (
-                        <img
+                        <Image
                           src={cover}
                           alt={p.name}
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          fill
+                          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center text-[var(--color-iron)]">
@@ -198,8 +181,8 @@ export default async function CategoryPage({ params }: Props) {
                       {p.brand && (
                         <p className="text-xs text-[var(--color-slate)] font-medium">{p.brand}</p>
                       )}
-                      <p className="text-sm font-bold text-[var(--color-ceramic)] line-clamp-2 leading-snug">
-                        {p.name}
+                      <p dir="auto" className="text-sm font-bold text-[var(--color-ceramic)] line-clamp-2 leading-snug">
+                        <BidiName text={p.name} />
                       </p>
                     </div>
                   </Link>
@@ -209,8 +192,8 @@ export default async function CategoryPage({ params }: Props) {
           </ul>
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center space-y-2">
-            <p className="text-[var(--color-slate)] font-medium">No products in {category.name} yet.</p>
-            <p className="text-sm text-[var(--color-iron)]">Check back soon — we're adding new items regularly.</p>
+            <p className="text-[var(--color-slate)] font-medium">{t("empty", { name: category.name })}</p>
+            <p className="text-sm text-[var(--color-iron)]">{t("emptyHint")}</p>
           </div>
         )}
       </div>

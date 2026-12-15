@@ -3,6 +3,7 @@ import { getProductsByCategoryId } from "@/lib/queries/products";
 import { Link } from "@/i18n/navigation";
 import { formatEGP } from "@/lib/format";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
+import { BidiName } from "@/components/ui/bidi-name";
 
 interface SmartAddonsProps {
   productId: string;
@@ -39,9 +40,9 @@ function AddonCard({
       locale={locale as "en" | "ar"}
       className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--color-iron)] bg-white shadow-sm transition-all duration-200 hover:border-[var(--color-iron)]/60 hover:shadow-md"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#F5F5F7]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-bg-card">
         {discount > 0 && (
-          <span className="absolute start-3 top-3 z-10 rounded-full bg-[var(--color-mint)] px-2.5 py-1 text-[11px] font-black text-white">
+          <span className="absolute start-3 top-3 z-10 rounded-full bg-[var(--color-action)] px-2.5 py-1 text-[11px] font-black text-white">
             -{discount}%
           </span>
         )}
@@ -60,8 +61,8 @@ function AddonCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-ceramic">
-          {product.name}
+        <h3 dir="auto" className="line-clamp-2 text-sm font-semibold leading-snug text-ceramic">
+          <BidiName text={product.name} />
         </h3>
         {product.brand && (
           <p className="text-[11px] text-slate">{product.brand}</p>
@@ -81,7 +82,7 @@ export async function SmartAddons({ productId, categoryId, locale }: SmartAddons
   if (!categoryId) return null;
 
   const t = await getTranslations({ locale, namespace: "product" });
-  const addons = await getProductsByCategoryId(categoryId, productId, 6);
+  const addons = await getProductsByCategoryId(categoryId, productId, locale, 6);
 
   if (addons.length === 0) return null;
 

@@ -12,11 +12,11 @@ export async function Bestsellers({ locale, productIds }: BestsellersProps) {
   const pinned = (productIds?.length ?? 0) > 0;
 
   if (pinned) {
-    const results = orderByIds(await getProductsFiltered({ ids: productIds }), productIds!);
+    const results = orderByIds(await getProductsFiltered({ locale, ids: productIds }), productIds!);
     return <BestsellersCarousel products={results} locale={locale} />;
   }
 
-  const results = await getProductsFiltered({ pageSize: 12 });
+  const results = await getProductsFiltered({ locale, pageSize: 12 });
 
   // Sort by lowest price (most accessible = bestsellers proxy until we have sales data)
   const sorted = [...results]

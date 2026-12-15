@@ -6,8 +6,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { DAILY_SALES } from "@/lib/mock-dashboard";
 
 const chartConfig: ChartConfig = {
-  sales:  { label: "Sales (EGP)", color: "#00A699" },
-  orders: { label: "Orders",    color: "#6E6E73" },
+  sales:  { label: "Sales (EGP)", color: "var(--color-action)" },
+  orders: { label: "Orders",    color: "var(--color-text-muted)" },
 };
 
 export function SalesChart() {
@@ -19,19 +19,19 @@ export function SalesChart() {
       <div dir="ltr">
         <ChartContainer config={chartConfig} className="h-[260px] w-full">
           <LineChart data={DAILY_SALES} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" vertical={false} />
             <XAxis
               dataKey="date"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 10, fill: "#6E6E73" }}
+              tick={{ fontSize: 10, fill: "var(--color-text-muted)" }}
               interval={4}
             />
             <YAxis
               yAxisId="sales"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#6E6E73" }}
+              tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
               tickFormatter={(v) => `${(v / 1000).toFixed(0)}k EGP`}
             />
             <YAxis
@@ -39,7 +39,7 @@ export function SalesChart() {
               orientation="right"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#6E6E73" }}
+              tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
@@ -47,7 +47,7 @@ export function SalesChart() {
               yAxisId="sales"
               dataKey="sales"
               type="monotone"
-              stroke="#00A699"
+              stroke="var(--color-action)"
               strokeWidth={2}
               dot={false}
             />
@@ -55,7 +55,7 @@ export function SalesChart() {
               yAxisId="orders"
               dataKey="orders"
               type="monotone"
-              stroke="#6E6E73"
+              stroke="var(--color-text-muted)"
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}

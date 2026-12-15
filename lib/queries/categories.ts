@@ -1,11 +1,17 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createSupabasePublicClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { isRenderableImage } from "@/lib/images";
 
 export type CategoryNode = {
   id: string;
   name: string;
   slug: string;
   children: CategoryNode[];
+  /** Photo for the header's category menu (categories.image_url), or null. Not part of
+      the get_category_tree() RPC: getCategoryTree() attaches it. */
+  image?: string | null;
+  /** Lucide icon name (categories.icon), shown in the menu when there's no photo. */
+  icon?: string | null;
 };
 
 export type CategoryFlat = {
@@ -83,7 +89,30 @@ export async function getCategoryTree(locale: string): Promise<CategoryNode[]> {
   const supabase = createSupabasePublicClient();
   const { data, error } = await supabase.rpc("get_category_tree", { _lang: locale });
   if (error) throw new Error(`get_category_tree: ${error.message}`);
-  return (data ?? []) as CategoryNode[];
+  const tree = (data ?? []) as CategoryNode[];
+
+  // The RPC returns names and nesting only. The header menu also shows each category's
+  // photo (or its icon when it has none): one extra query, merged by id. If it fails,
+  // the menu still works with names alone.
+  const { data: extras, error: extrasError } = await supabase
+    .from("categories")
+    .select("id, icon, image_url");
+  if (extrasError) {
+    console.error("[getCategoryTree] photos/icons:", extrasError.message);
+    return tree;
+  }
+  const byId = new Map(extras.map((c) => [c.id, c]));
+  const attach = (nodes: CategoryNode[]): CategoryNode[] =>
+    nodes.map((n) => {
+      const extra = byId.get(n.id);
+      return {
+        ...n,
+        icon:     extra?.icon ?? null,
+        image:    isRenderableImage(extra?.image_url) ? extra!.image_url : null,
+        children: attach(n.children ?? []),
+      };
+    });
+  return attach(tree);
 }
 
 // قائمة مسطّحة مع depth + path — للـ Breadcrumbs وgenerateStaticParams

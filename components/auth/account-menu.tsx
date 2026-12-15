@@ -44,7 +44,7 @@ export function AccountMenu({ email, locale }: Props) {
         aria-label={t("myAccount")}
         aria-expanded={open}
         title={t("myAccount")}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-mint)]/10 text-[var(--color-mint)] transition-colors hover:bg-[var(--color-mint)]/20"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-action)]/10 text-[var(--color-action)] transition-colors hover:bg-[var(--color-action)]/20"
       >
         <User className="h-[18px] w-[18px]" strokeWidth={2} />
       </button>

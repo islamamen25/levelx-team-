@@ -13,7 +13,17 @@ export interface ThemeConfig {
   accent:    string;
   surface:   string;
   radius:    string;
+  /** Product-card "Add to cart" colours. Unset ⇒ "two". */
+  cart_button?: CartButtonStyle;
 }
+
+// Cart-button styles and section backgrounds live in ./surfaces (client-safe) and are
+// re-exported here so server code can keep importing from this module.
+export {
+  cartButtonStyle, nearestSurface, sectionSurface,
+  type CartButtonStyle, type SectionSurface,
+} from "./surfaces";
+import { CART_BUTTON_VARS, cartButtonStyle, type CartButtonStyle, type SectionSurface } from "./surfaces";
 
 /** One row in the Builder's "Brands" editor (`brands` section only). */
 export interface BrandOverride {
@@ -30,11 +40,26 @@ export interface CategoryTileOverride {
   label?:        string;
   sublabel?:     string;   // e.g. "Below EGP 399" — promo copy, not a category property
   image_url?:    string;
-  /** Hex colour for the icon badge / soft background / sublabel banner — set freely per
-      tile, independent of the category's own `color_key` (which is DB-wide, not a promo
-      choice for one strip). Unset ⇒ falls back to the category's colour. */
+  /** LEGACY, not read since 2026-12: the old icon-badge colour. The Builder drops it on
+      the next save. */
   accent_color?: string;
+  /** The tile's frame on the home page. Unset ⇒ the first tile is "featured" and the
+      rest are "square" — the layout before this option existed. */
+  frame?: TileFrame;
+  /** The tile's background, a fixed choice. Unset ⇒ a featured tile follows the
+      section's `featured_surface`; any other tile is "light". */
+  surface?: SectionSurface;
+  /** LEGACY (2026-12-14, a few hours): a free hex background. Read as the nearest
+      `surface` (nearestSurface) until the Builder next saves the section. */
+  bg_color?: string;
 }
+
+/** Frame of one home-page category tile.
+ *  square   — one cell
+ *  rect     — two cells wide (a landscape rectangle)
+ *  circle   — round photo, name underneath
+ *  featured — the big 2×2 card with a badge; any number of tiles may use it, or none */
+export type TileFrame = "square" | "rect" | "circle" | "featured";
 
 export type TileShape = "square" | "rounded" | "circle";
 
@@ -62,7 +87,22 @@ export type HeroMobileAspectRatio  = "square" | "portrait" | "compact";
     a phone-width square. `mobile_image_url` is optional and falls back to the desktop image
     so an admin can start with one photo and add a mobile-specific one later, not be forced
     to supply two immediately. */
+/** How one hero slide is shown (added 2026-12-13):
+    - "split" — the site's headline, subtitle and "Shop now" button on the lime block, with
+      this slide's image in a frame beside them. Uses the mobile image (else the desktop
+      one) at every screen size, shaped by `mobile_aspect_ratio`.
+    - "full"  — the image alone, filling the hero like a banner: desktop image on wide
+      screens, mobile image on phones, each in its own aspect ratio. Any words belong in
+      the image itself.
+    Unset ⇒ "split". Slides saved before the choice existed carry no `layout`, so they
+    show split. */
+export type HeroSlideLayout = "split" | "full";
+
+/** How the home page's category grid is laid out — see PageSection.tile_layout. */
+export type TileLayout = "featured" | "uniform";
+
 export interface HeroSlideOverride {
+  layout?:               HeroSlideLayout;               // unset ⇒ "split"
   desktop_image_url:     string;                      // required — also mobile's fallback
   mobile_image_url?:     string;                       // unset ⇒ uses desktop_image_url
   desktop_aspect_ratio?: HeroDesktopAspectRatio;        // unset ⇒ "wide-banner" (21/9)
@@ -80,17 +120,25 @@ export interface PageSection {
   brands?:      BrandOverride[];         // `brands` section: overrides the built-in logo row
   tile_shape?:  TileShape;               // `categories` section: only read when `tiles` below is non-empty
   tiles?:       CategoryTileOverride[];  // `categories` section: overrides the built-in icon tiles
-  /** `categories` section: one colour applied to every tile's icon badge — including the
-      automatic strip, not just Builder-added tile rows — so the row reads as one set
-      instead of each category's own DB pastel. A tile's own `accent_color` still wins
-      over this when both are set, for the rare case an admin wants one tile to stand out. */
+  /** LEGACY `categories` fields, not read since 2026-12 (the icon-badge colour and the
+      sub-label's colour/size). The Builder drops them on the next save. */
   tile_accent_color?: string;
-  /** `categories` section: colour and size of the sub-label text drawn over a tile (e.g.
-      "Below EGP 399"). Unset ⇒ white / "md", same as before this existed. Deliberately
-      section-wide, not per-tile — the point raised in feedback was every tile matching,
-      not fine-tuning one at a time. */
   tile_text_color?: string;
   tile_text_size?:  "sm" | "md" | "lg";
+  /** `categories` section: background of the featured tile. Unset ⇒ "graphite". */
+  featured_surface?: SectionSurface;
+  /** `categories` section: "featured" — each tile's own frame and background, one big
+      card standing out (the default); "uniform" — every category the same light-grey
+      square, whatever its tile says. Unset ⇒ "featured". */
+  tile_layout?: TileLayout;
+  /** `categories` section: the "All categories" tile at the end of the grid.
+      Unset ⇒ shown. */
+  show_all_tile?: boolean;
+  /** `categories` section: show a sub line under every tile's name, or under none.
+      On, a tile without its own sub line shows "Shop now". Unset ⇒ off. */
+  tile_sub_labels?: boolean;
+  /** `newsletter` section: the card's background. Unset ⇒ "graphite". */
+  surface?: SectionSurface;
   chips?:       FeaturedChipOverride[];  // `featured` section: overrides the automatic filter chips
   slides?:      HeroSlideOverride[];     // `hero` section: overrides the built-in 3 photos
 }
@@ -99,13 +147,19 @@ export interface StoreConfig {
   theme:    ThemeConfig;
   layout:   PageSection[];
   delivery: DeliveryConfig;
+  /** Default warranty in months for products without their own (migration 0011).
+      null ⇒ no default; undefined ⇒ the column doesn't exist yet, so the Builder
+      can't save one. */
+  warrantyMonths?: number | null;
 }
 
 export const DEFAULT_CONFIG: StoreConfig = {
   theme: {
-    primary:   "#00A699",
-    secondary: "#1D1D1F",
-    accent:    "#F5A623",
+    // Not read by the storefront (see buildThemeCSS); kept inside the brand palette so
+    // nothing in the config contradicts it.
+    primary:   "#121416",
+    secondary: "#2D3038",
+    accent:    "#E6FF00",
     surface:   "#FFFFFF",
     radius:    "0.75rem",
   },
@@ -140,13 +194,15 @@ export async function getStoreConfig(): Promise<StoreConfig> {
     );
 
     if (!res.ok) return DEFAULT_CONFIG;
-    const rows: { theme?: ThemeConfig; layout?: PageSection[]; delivery?: DeliveryConfig | null }[] = await res.json();
+    const rows: { theme?: ThemeConfig; layout?: PageSection[]; delivery?: DeliveryConfig | null; warranty_months?: number | null }[] = await res.json();
     if (!rows?.[0]) return DEFAULT_CONFIG;
 
     return {
       theme:    rows[0].theme    ?? DEFAULT_CONFIG.theme,
       layout:   rows[0].layout   ?? DEFAULT_CONFIG.layout,
       delivery: normaliseDelivery(rows[0].delivery),
+      // `in`, not ??: a missing column (0011 not applied) stays undefined.
+      warrantyMonths: "warranty_months" in rows[0] ? rows[0].warranty_months ?? null : undefined,
     };
   } catch {
     return DEFAULT_CONFIG;
@@ -154,11 +210,22 @@ export async function getStoreConfig(): Promise<StoreConfig> {
 }
 
 /**
- * Converts theme config → inline CSS custom property overrides.
- * Injected into <head> via a <style> tag in the locale layout.
- * Overrides the hardcoded tokens in globals.css at runtime.
+ * Converts theme config → `--brand-*` CSS custom properties, injected into <head> by
+ * the locale layout.
+ *
+ * These used to ALSO override the design-system tokens (`--color-mint`,
+ * `--color-ceramic`, `--color-ring`) with the Builder's colour pickers. That stopped
+ * with the 2026-12 redesign: the palette is fixed in app/globals.css so
+ * the 60-30-10 rules can't be undone from the dashboard — a Builder primary colour
+ * landing on every button and link is exactly what those rules forbid. The Builder's
+ * colour pickers are locked accordingly (components/admin/theme-editor.tsx).
+ * The `--brand-*` vars are still emitted; nothing in the storefront reads them today.
  */
 export function buildThemeCSS(theme: ThemeConfig): string {
+  // Only a known key reaches the CSS: the value comes from the DB, and the map lookup
+  // keeps anything else (a hand-edited row, say) out of the <style> tag.
+  const [cartBg, cartFg, cartHoverBg, cartHoverFg] =
+    CART_BUTTON_VARS[cartButtonStyle(theme.cart_button)];
   return `
     :root {
       --brand-primary:   ${theme.primary};
@@ -166,13 +233,10 @@ export function buildThemeCSS(theme: ThemeConfig): string {
       --brand-accent:    ${theme.accent};
       --brand-surface:   ${theme.surface};
       --brand-radius:    ${theme.radius};
-
-      /* Override LevelX design-system tokens with builder values */
-      --color-mint:       ${theme.primary};
-      --color-mint-hover: ${theme.primary}cc;
-      --color-mint-soft:  ${theme.primary}1a;
-      --color-ceramic:    ${theme.secondary};
-      --color-ring:       ${theme.primary};
+      --cart-btn-bg:       ${cartBg};
+      --cart-btn-fg:       ${cartFg};
+      --cart-btn-hover-bg: ${cartHoverBg};
+      --cart-btn-hover-fg: ${cartHoverFg};
     }
   `.trim();
 }

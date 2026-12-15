@@ -3,11 +3,20 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ENABLED_PAYMENT_METHODS } from "@/lib/payment-methods";
+import { Logo } from "@/components/layout/logo";
 
 interface FooterProps {
   locale: string;
 }
 
+const SOCIAL_LINK =
+  "flex h-9 w-9 items-center justify-center rounded-full bg-bg-card text-text-secondary transition-colors hover:bg-bg-card-alt hover:text-text-primary";
+
+/**
+ * White footer with a hairline on top, as on Back Market: the page has no dark
+ * blocks, so the footer is set apart by the rule and its grey social discs, not by
+ * a colour change.
+ */
 export function Footer({ locale }: FooterProps) {
   const t = useTranslations("footer");
   const tn = useTranslations("nav");
@@ -35,7 +44,7 @@ export function Footer({ locale }: FooterProps) {
   ].filter((c) => c.links.length > 0);
 
   return (
-    <footer className="mt-auto border-t border-[var(--color-iron)] bg-[#F5F5F7]">
+    <footer className="mt-auto border-t border-border-subtle bg-bg-primary text-text-primary">
       <div className="container-px mx-auto py-14 md:py-16">
         <div className="grid grid-cols-2 gap-10 md:grid-cols-4 md:gap-12">
           {/* Brand column */}
@@ -43,25 +52,26 @@ export function Footer({ locale }: FooterProps) {
             <Link
               href="/"
               locale={locale as "en" | "ar"}
-              className="inline-block text-2xl font-black tracking-tight text-ceramic"
+              aria-label={tc("brand")}
+              className="inline-block"
             >
-              Level<span className="text-[var(--color-mint)]">X</span>
+              <Logo className="text-2xl" />
             </Link>
-            <p className="mt-3 max-w-[200px] text-sm leading-relaxed text-slate">
+            <p className="mt-4 max-w-[220px] text-sm leading-relaxed text-text-muted">
               {t("tagline")}
             </p>
             {/* Social icons */}
-            <div className="mt-4 flex gap-3">
+            <div className="mt-5 flex gap-2">
               {/* Instagram */}
-              <a href="#" aria-label="Instagram" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-iron)] text-slate transition-colors hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]">
+              <a href="#" aria-label="Instagram" className={SOCIAL_LINK}>
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
               </a>
               {/* YouTube */}
-              <a href="#" aria-label="YouTube" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-iron)] text-slate transition-colors hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]">
+              <a href="#" aria-label="YouTube" className={SOCIAL_LINK}>
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>
               </a>
               {/* X / Twitter */}
-              <a href="#" aria-label="X" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-iron)] text-slate transition-colors hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]">
+              <a href="#" aria-label="X" className={SOCIAL_LINK}>
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
               </a>
             </div>
@@ -69,16 +79,14 @@ export function Footer({ locale }: FooterProps) {
 
           {columns.map(({ title, links }) => (
             <div key={title}>
-              <p className="mb-4 text-[11px] font-bold uppercase tracking-wider text-ceramic">
-                {title}
-              </p>
+              <p className="mb-4 text-sm font-semibold text-text-primary">{title}</p>
               <ul className="space-y-3">
                 {links.map(({ label, href }) => (
                   <li key={href}>
                     <Link
                       href={href}
                       locale={locale as "en" | "ar"}
-                      className="text-sm text-slate transition-colors hover:text-[var(--color-mint)]"
+                      className="text-sm text-text-secondary transition-colors hover:text-text-primary hover:underline"
                     >
                       {label}
                     </Link>
@@ -90,18 +98,18 @@ export function Footer({ locale }: FooterProps) {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 border-t border-[var(--color-iron)] pt-8">
+        <div className="mt-12 border-t border-border-subtle pt-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <p className="text-xs text-slate">
-            © {year} {tc("brand")}. {t("rights")}
-          </p>
-          {/* /privacy and /terms links removed with the rest — they 404'd too. They
-              are the most important ones to actually write. */}
-          {/* A "دخول الإدارة" link sat here briefly. It was the first fix for the
-              dashboard having no entry point, but the navbar sign-in icon replaced
-              it — two links to the same page in one layout reads as an oversight,
-              and the header one is both more discoverable and less odd on a
-              customer-facing footer. Do not add it back; use the navbar icon. */}
+            <p className="text-xs text-text-muted">
+              © {year} {tc("brand")}. {t("rights")}
+            </p>
+            {/* /privacy and /terms links removed with the rest — they 404'd too. They
+                are the most important ones to actually write. */}
+            {/* A "دخول الإدارة" link sat here briefly. It was the first fix for the
+                dashboard having no entry point, but the navbar sign-in icon replaced
+                it — two links to the same page in one layout reads as an oversight,
+                and the header one is both more discoverable and less odd on a
+                customer-facing footer. Do not add it back; use the navbar icon. */}
           </div>
           {/* Payment methods — driven by lib/payment-methods.ts, never a literal list.
               This previously advertised Visa, Mastercard, PayPal, Klarna and Apple Pay
@@ -111,7 +119,7 @@ export function Footer({ locale }: FooterProps) {
             {ENABLED_PAYMENT_METHODS.map(({ id, labelKey }) => (
               <span
                 key={id}
-                className="rounded border border-[var(--color-iron)] px-2.5 py-1 text-[10px] font-bold text-slate"
+                className="rounded-full border border-border-strong px-3 py-1 font-mono text-[10px] font-medium text-text-secondary"
               >
                 {t(labelKey)}
               </span>

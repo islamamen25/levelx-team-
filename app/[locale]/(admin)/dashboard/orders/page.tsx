@@ -65,7 +65,7 @@ export default async function OrdersPage({ params }: Props) {
 
         {/* Page header */}
         <div className="mb-8">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--color-mint)]">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-[var(--color-action)]">
             {isAr ? "لوحة التحكم" : "Admin"}
           </p>
           <h1

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getCategoryTree } from "@/lib/queries/categories";
-import { resolveIcon, resolveColorKey } from "@/lib/category-presentation";
+import { resolveIcon } from "@/lib/category-presentation";
 
 /**
  * /[locale]/categories — the full category index.
@@ -51,24 +51,20 @@ export default async function CategoriesPage({ params }: Props) {
           <p className="py-20 text-center text-slate">{t("categoriesSub")}</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tree.map((parent, i) => {
+            {tree.map((parent) => {
               const Icon = resolveIcon(null);
-              const colorKey = resolveColorKey(null, i);
 
               return (
                 <section
                   key={parent.id}
-                  className="rounded-2xl border border-[var(--color-iron)] bg-white p-5 transition-shadow hover:shadow-md"
+                  className="rounded-xl border border-[var(--color-iron)] bg-white p-5 transition-shadow hover:shadow-md"
                 >
                   <Link
                     href={`/category/${parent.slug}` as never}
                     locale={locale as "en" | "ar"}
                     className="flex items-center gap-3"
                   >
-                    <span
-                      className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white"
-                      style={{ backgroundColor: `var(--color-cat-${colorKey})` }}
-                    >
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-bg-card text-text-primary">
                       <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
                     </span>
                     <h2 dir="auto" className="text-base font-bold text-ceramic">
@@ -84,7 +80,7 @@ export default async function CategoriesPage({ params }: Props) {
                             href={`/category/${child.slug}` as never}
                             locale={locale as "en" | "ar"}
                             dir="auto"
-                            className="block rounded-lg px-2 py-2 text-sm text-slate transition-colors hover:bg-[#F5F5F7] hover:text-[var(--color-mint)]"
+                            className="block rounded-lg px-2 py-2 text-sm text-slate transition-colors hover:bg-bg-card hover:text-[var(--color-action)]"
                           >
                             {child.name}
                           </Link>

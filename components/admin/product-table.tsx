@@ -288,8 +288,12 @@ export function ProductTable({ initialProducts, categories, locale }: ProductTab
                   className="border-gray-50 hover:bg-[var(--color-obsidian)]/50 transition-colors cursor-pointer">
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl shrink-0 overflow-hidden bg-[#F5F5F7]">
+                      <div className="h-10 w-10 rounded-xl shrink-0 overflow-hidden bg-bg-card">
                         {image
+                          // A plain <img>, not next/image: the admin must see whatever URL a
+                          // product holds — including hosts next.config doesn't allow, which
+                          // next/image would refuse — so a bad image can be spotted and fixed.
+                          // eslint-disable-next-line @next/next/no-img-element
                           ? <img src={image} alt={product.name} className="h-full w-full object-contain p-1" />
                           : <div className="h-full w-full" />}
                       </div>

@@ -6,7 +6,9 @@ import { Link } from "@/i18n/navigation";
 import { Check, Plus, Zap } from "lucide-react";
 import { formatEGP } from "@/lib/format";
 import { useCartStore } from "@/lib/cart-store";
+import { DiscountBadge, discountLabel, pickDiscountBadge } from "@/components/ui/discount-badge";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
+import { BidiName } from "@/components/ui/bidi-name";
 
 interface ProductCardProps {
   product: DbProduct;
@@ -27,7 +29,10 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
   const original = cheapest?.price ?? 0;
   const hasSale  = cheapest?.sale_price != null && cheapest.sale_price < original;
   const discount = hasSale ? Math.round(((original - price) / original) * 100) : 0;
-  const isFlash  = discount >= 25;
+  // The admin's round badge (variant "Discount badge" field). When set it is THE
+  // discount marker on the photo, so the automatic -x% / flash-deal tag steps aside.
+  const sticker  = pickDiscountBadge(variants, cheapest);
+  const isFlash  = !sticker && discount >= 25;
   const saving   = hasSale ? original - price : 0;
   const image    = (product.images as string[])?.[0];
 
@@ -50,10 +55,10 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
       slug:        product.slug ?? "",
       variantId:   cheapest.id,
       specs:       attrs.storage ?? cheapest.condition,
-      colour:      attrs.colour ?? "",
+      colour:      attrs.color ?? "",   // key is `color` — `colour` was always empty
       condition:   cheapest.condition,
       price,
-      gradient:    "linear-gradient(135deg,#e8e8ed,#d1d1d6)",
+      gradient:    "",   // unused since 2026-12-14 (no gradients); kept so saved carts still parse
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
@@ -64,25 +69,29 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
     // descendant. It used to be a <div> *inside* this <Link> styled to look like a
     // button — so it had no handler, could not be focused or activated by keyboard, and
     // clicking it just navigated to the product page.
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--color-iron)] bg-white shadow-sm transition-all duration-200 hover:border-[var(--color-iron)]/60 hover:shadow-md">
+    // White card with a hairline and a soft lift on hover. Product photos are shown
+    // as they are: no blend modes or filters (brand rule — first images are clean
+    // white-background shots).
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-primary transition-shadow duration-200 hover:shadow-md">
       <Link
         href={`/products/${product.slug}`}
         locale={locale as "en" | "ar"}
         className="flex flex-1 flex-col"
       >
       {/* Image area */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#F5F5F7]">
+      <div className="relative aspect-[4/3] overflow-hidden">
+        {/* Discount markers: Graphite with neon text (DiscountBadge default). */}
         {isFlash && (
-          <span className="absolute start-3 top-3 z-10 flex items-center gap-1 rounded-full bg-[#16a34a] px-2.5 py-1 text-[11px] font-black text-white shadow">
-            <Zap className="h-3 w-3 fill-white" strokeWidth={0} aria-hidden />
-            {t("flashDeal")}
-          </span>
+          <DiscountBadge
+            text={t("flashDeal")}
+            icon={<Zap className="h-3 w-3 fill-current" strokeWidth={0} aria-hidden />}
+            className="absolute start-3 top-3 z-10"
+          />
         )}
-        {!isFlash && discount > 0 && (
-          <span className="absolute start-3 top-3 z-10 rounded-full bg-[var(--color-mint)] px-2.5 py-1 text-[11px] font-black text-white">
-            -{discount}%
-          </span>
+        {!sticker && !isFlash && discount > 0 && (
+          <DiscountBadge text={discountLabel(discount)} className="absolute start-3 top-3 z-10" />
         )}
+        {sticker && <DiscountBadge text={sticker} shape="circle" className="absolute end-2 top-2 z-10" />}
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -110,7 +119,7 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
             السعر لفوق واسم طويل بينزّله، فالكروت جنب بعض في نفس الصف بتطلع
             مش متسقة حتى لو قواعدها متساوية. */}
         <h3 dir="auto" className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ceramic">
-          {product.name}
+          <BidiName text={product.name} />
         </h3>
 
         {/* دايماً بتترندر (مش {product.brand && ...}) عشان تحجز سطر ثابت
@@ -118,14 +127,18 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
         <p dir="auto" className="text-[11px] text-slate">{product.brand || " "}</p>
 
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-base font-extrabold text-ceramic">{formatEGP(price, locale)}</span>
+          {/* Price is always Graphite and bold; a discount shows as the old price,
+              muted and struck through, plus the badge on the photo. */}
+          <span className="font-heading text-base font-bold text-text-primary">
+            {formatEGP(price, locale)}
+          </span>
           {hasSale && (
-            <span className="text-xs text-slate line-through">{formatEGP(original, locale)}</span>
+            <span className="text-xs text-text-muted line-through">{formatEGP(original, locale)}</span>
           )}
         </div>
 
         {isFlash && saving > 0 && (
-          <p dir="auto" className="text-xs font-semibold text-[#16a34a]">
+          <p dir="auto" className="text-xs font-semibold text-text-primary">
             {t("save", { amount: formatEGP(saving, locale) })}
           </p>
         )}
@@ -140,12 +153,18 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
           onClick={handleAdd}
           disabled={!canAdd}
           aria-label={`${tCommon("addToCart")} — ${product.name}`}
+          // Colours come from the Builder (Theme → "Add to cart" button), as CSS vars
+          // set by buildThemeCSS() in lib/store-config.ts. The fallbacks are the
+          // default style: Graphite, neon with Graphite text on hover AND on
+          // keyboard focus. "Added" keeps the button's colours; only the label
+          // changes (check + "Added") for 2 s — no green button.
           className={[
-            "flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold transition-colors",
-            "disabled:cursor-not-allowed disabled:opacity-50",
-            added
-              ? "border-emerald-500 text-emerald-600"
-              : "border-[var(--color-iron)] text-ceramic hover:border-[var(--color-mint)] hover:text-[var(--color-mint)]",
+            "flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150",
+            "disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none",
+            "bg-[var(--cart-btn-bg,var(--color-action))] text-[var(--cart-btn-fg,var(--color-text-inverse))]",
+            "enabled:hover:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:hover:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
+            "enabled:focus-visible:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:focus-visible:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
+            "focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2",
           ].join(" ")}
         >
           {added ? (

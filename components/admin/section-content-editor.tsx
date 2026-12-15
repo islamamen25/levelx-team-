@@ -9,14 +9,19 @@ import { toSquareWebp, toBannerWebp } from "@/lib/image-client";
 import { isRenderableImage } from "@/lib/images";
 import type { PageSection } from "@/components/admin/section-manager";
 import type {
-  BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride,
-  HeroSlideOverride, HeroDesktopAspectRatio, HeroMobileAspectRatio,
+  BrandOverride, CategoryTileOverride, TileFrame, FeaturedChipOverride,
+  HeroSlideOverride, HeroSlideLayout, HeroDesktopAspectRatio, HeroMobileAspectRatio,
+  TileLayout,
 } from "@/lib/store-config";
+// Runtime helpers come from the client-safe module: lib/store-config.ts holds a
+// "use cache" function and cannot be bundled into this client component.
+import { nearestSurface, type SectionSurface } from "@/lib/surfaces";
 
 interface AdminCategory {
   id: string;
   name: string;
   slug: string;
+  parent_id: string | null;
   is_visible: boolean;
   in_carousel: boolean;
 }
@@ -28,12 +33,6 @@ interface SectionContentEditorProps {
   onConfirm: (patch: Partial<PageSection>) => void;
 }
 
-const SHAPE_OPTIONS: { value: TileShape; label: string; radius: string }[] = [
-  { value: "square",  label: "Square",  radius: "rounded-none" },
-  { value: "rounded", label: "Rounded", radius: "rounded-lg" },
-  { value: "circle",  label: "Circle",  radius: "rounded-full" },
-];
-
 const DESKTOP_RATIO_OPTIONS: { value: HeroDesktopAspectRatio; label: string; hint: string }[] = [
   { value: "wide-banner",     label: "Wide",    hint: "21:9" },
   { value: "standard-cinema", label: "Cinema",  hint: "16:9" },
@@ -44,10 +43,128 @@ const MOBILE_RATIO_OPTIONS: { value: HeroMobileAspectRatio; label: string; hint:
   { value: "portrait", label: "Portrait", hint: "4:5" },
   { value: "compact",  label: "Compact",  hint: "3:2" },
 ];
+const LAYOUT_OPTIONS: { value: HeroSlideLayout; label: string; hint: string }[] = [
+  { value: "split", label: "Text + image", hint: "Headline on the lime" },
+  { value: "full",  label: "Full image",   hint: "Banner, no headline" },
+];
+/** What each layout does with the fields below it — shown under the layout picker,
+    because "split" quietly ignores the desktop image's shape and uses the mobile image. */
+const LAYOUT_HELP: Record<HeroSlideLayout, string> = {
+  split:
+    "The site's headline and Shop-now button sit on the lime block, with this image beside them. " +
+    "It uses the mobile image (or the desktop one if that's empty) on every screen, in the mobile shape. " +
+    "A product cut-out on a transparent background looks best.",
+  full:
+    "The image fills the hero on its own, with no headline. Desktop image on wide screens, " +
+    "mobile image on phones. Put any words inside the image itself.",
+};
 
-/** Compact segmented control shared by the two hero aspect-ratio pickers below —
-    small enough to fit two of them side by side inside an already-busy slide row. */
-function RatioPicker<T extends string>({
+/** A category tile's frame on the home page (components/home/category-tiles.tsx). */
+const FRAME_OPTIONS: { value: TileFrame; label: string; hint: string }[] = [
+  { value: "square",   label: "Square",    hint: "One cell" },
+  { value: "rect",     label: "Rectangle", hint: "Two cells wide" },
+  { value: "circle",   label: "Circle",    hint: "Round photo" },
+  { value: "featured", label: "Featured",  hint: "Big card + badge" },
+];
+
+/** The category grid's overall layout (PageSection.tile_layout). */
+const TILE_LAYOUT_OPTIONS: { value: TileLayout; label: string; hint: string }[] = [
+  { value: "featured", label: "With a featured tile", hint: "One big card stands out" },
+  { value: "uniform",  label: "All tiles the same",   hint: "Equal light-grey squares" },
+];
+
+/* ── Backgrounds: named choices only, never a free colour (brand rule, 2026-12-14) ── */
+
+/** Sample colours for the pickers below — the same hex values as the tokens in
+    app/globals.css (graphite #121416, light grey #F5F5F6, neon #E6FF00). */
+const SURFACE_SAMPLE: Record<SectionSurface, { bg: string; fg: string; button: string; buttonFg: string }> = {
+  graphite: { bg: "#121416", fg: "#FFFFFF", button: "#E6FF00", buttonFg: "#121416" },
+  light:    { bg: "#F5F5F6", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
+  lime:     { bg: "#E6FF00", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
+};
+
+const LIME_NOTICE = "Two neon blocks on one page weaken both. Use for a short campaign.";
+
+const NEWSLETTER_SURFACES: { value: SectionSurface; label: string; hint: string }[] = [
+  { value: "graphite", label: "Graphite",   hint: "Recommended. The page's dark brand moment" },
+  { value: "light",    label: "Light grey", hint: "Quiet, for a calm page" },
+  { value: "lime",     label: "Neon",       hint: "Campaigns only. The hero is already neon" },
+];
+
+const FEATURED_SURFACES: { value: SectionSurface; label: string; hint: string }[] = [
+  { value: "graphite", label: "Graphite",   hint: "Recommended. The product pops and the hero keeps the neon" },
+  { value: "light",    label: "Light grey", hint: "Same as the other tiles, only bigger" },
+  { value: "lime",     label: "Neon",       hint: "Campaigns only. The hero is already neon" },
+];
+
+/** One tile's background. "Default" = unset: the featured background for a featured
+    tile, light grey for the rest. */
+const TILE_SURFACES: { value: SectionSurface | undefined; label: string }[] = [
+  { value: undefined,  label: "Default" },
+  { value: "graphite", label: "Graphite" },
+  { value: "light",    label: "Light grey" },
+  { value: "lime",     label: "Neon" },
+];
+
+/** Three large choices with a sample of each background, for a whole section. */
+function SurfacePicker({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: SectionSurface; label: string; hint: string }[];
+  value: SectionSurface;
+  onChange: (v: SectionSurface) => void;
+  label: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-1.5">
+        {options.map((opt) => {
+          const on = value === opt.value;
+          const sample = SURFACE_SAMPLE[opt.value];
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(opt.value)}
+              className={[
+                "rounded-xl border p-1.5 text-start transition-all",
+                on
+                  ? "border-[var(--color-action)] ring-1 ring-[var(--color-action)]"
+                  : "border-gray-200 hover:border-gray-300",
+              ].join(" ")}
+            >
+              <span
+                className="flex h-12 flex-col items-center justify-center gap-1 rounded-lg ring-1 ring-inset ring-black/5"
+                style={{ backgroundColor: sample.bg, color: sample.fg }}
+                aria-hidden
+              >
+                <span className="text-[11px] font-extrabold leading-none">Aa</span>
+                <span
+                  className="h-1.5 w-8 rounded-full"
+                  style={{ backgroundColor: sample.button }}
+                />
+              </span>
+              <span className="mt-1.5 block text-[11px] font-semibold text-[var(--color-ceramic)]">{opt.label}</span>
+              <span className="block text-[10px] leading-snug text-[var(--color-slate)]">{opt.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+      {value === "lime" && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">{LIME_NOTICE}</p>
+      )}
+    </div>
+  );
+}
+
+/** Compact segmented control for the hero slide's layout and its two aspect-ratio
+    choices — small enough to sit inside an already-busy slide row. */
+function ChoicePicker<T extends string>({
   options,
   value,
   defaultValue,
@@ -69,7 +186,7 @@ function RatioPicker<T extends string>({
           className={[
             "flex-1 rounded-lg border px-1.5 py-1 text-center transition-all",
             active === opt.value
-              ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)] text-[var(--color-mint)]"
+              ? "border-[var(--color-action)] bg-[var(--color-action-soft)] text-[var(--color-action)]"
               : "border-gray-200 text-[var(--color-slate)] hover:border-gray-300",
           ].join(" ")}
           title={opt.hint}
@@ -92,7 +209,7 @@ function RatioPicker<T extends string>({
  * route and the homepage component both re-check it independently as well, because
  * cowork writes straight to the DB and skips this dialog entirely.
  */
-function ImageField({
+export function ImageField({
   label,
   value,
   onChange,
@@ -225,14 +342,21 @@ function ImageField({
 export function SectionContentEditor({ open, onClose, section, onConfirm }: SectionContentEditorProps) {
   const [imageUrl,  setImageUrl]  = useState(section.image_url ?? "");
   const [brands,    setBrands]    = useState<BrandOverride[]>(section.brands ?? []);
-  const [tileShape, setTileShape] = useState<TileShape>(section.tile_shape ?? "rounded");
-  const [tiles,     setTiles]     = useState<CategoryTileOverride[]>(section.tiles ?? []);
-  const [tileAccentColor, setTileAccentColor] = useState(section.tile_accent_color ?? "");
-  const [tileTextColor, setTileTextColor] = useState(section.tile_text_color ?? "");
-  const [tileTextSize,  setTileTextSize]  = useState<"sm" | "md" | "lg">(section.tile_text_size ?? "md");
+  // A tile's old free colour (`bg_color`) shows as its nearest named background;
+  // nothing is written back until Apply + the Builder's Save.
+  const [tiles,     setTiles]     = useState<CategoryTileOverride[]>(() =>
+    (section.tiles ?? []).map((t) => ({ ...t, surface: t.surface ?? nearestSurface(t.bg_color) })),
+  );
   const [chips,     setChips]     = useState<FeaturedChipOverride[]>(section.chips ?? []);
   const [slides,    setSlides]    = useState<HeroSlideOverride[]>(section.slides ?? []);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  // Section backgrounds (newsletter card, featured tile) and the tiles' sub-line switch.
+  const [surface, setSurface] = useState<SectionSurface>(section.surface ?? "graphite");
+  const [featuredSurface, setFeaturedSurface] = useState<SectionSurface>(section.featured_surface ?? "graphite");
+  const [subLabels, setSubLabels] = useState<boolean>(section.tile_sub_labels === true);
+  const [tileLayout, setTileLayout] = useState<TileLayout>(section.tile_layout ?? "featured");
+  const [showAllTile, setShowAllTile] = useState<boolean>(section.show_all_tile !== false);
+  const uniform = tileLayout === "uniform";
 
   // No reset-on-open effect needed: the parent (section-manager.tsx) only renders this
   // component while contentIdx !== null, so every open is a genuine fresh mount and the
@@ -287,11 +411,34 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
       patch.brands = brands.filter((b) => b.name.trim());
     }
     if (section.id === "categories") {
-      patch.tile_shape = tileShape;
-      patch.tiles = tiles.filter((t) => t.category_slug);
-      patch.tile_accent_color = tileAccentColor;
-      patch.tile_text_color = tileTextColor;
-      patch.tile_text_size = tileTextSize;
+      // Each tile's frame is written out explicitly, so moving a tile to the top later
+      // doesn't silently turn it into the featured card. The old free-colour fields
+      // (a tile's accent_color / bg_color, the section's tile_shape / tile_accent_color /
+      // tile_text_*) are not read any more and are dropped here: `undefined` keys vanish
+      // when the Builder serialises the config.
+      patch.tiles = tiles
+        .filter((t) => t.category_slug)
+        .map((t, i) => ({
+          category_slug: t.category_slug,
+          label:         t.label,
+          sublabel:      t.sublabel,
+          image_url:     t.image_url,
+          frame:         t.frame ?? (i === 0 ? "featured" : "square"),
+          ...(t.surface ? { surface: t.surface } : {}),
+        }));
+      patch.featured_surface  = featuredSurface;
+      patch.tile_sub_labels   = subLabels;
+      // Tiles keep their own frame and background in "uniform" too, so switching back
+      // restores the grid exactly as it was.
+      patch.tile_layout       = tileLayout;
+      patch.show_all_tile     = showAllTile;
+      patch.tile_shape        = undefined;
+      patch.tile_accent_color = undefined;
+      patch.tile_text_color   = undefined;
+      patch.tile_text_size    = undefined;
+    }
+    if (section.id === "newsletter") {
+      patch.surface = surface;
     }
     if (section.id === "featured") {
       patch.chips = chips.filter((c) => c.label?.trim() || c.image_url || c.href?.trim());
@@ -305,7 +452,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
+      <DialogContent showCloseButton={false} className="max-w-lg rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
         {/* ── Header ── */}
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
@@ -427,7 +574,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                           type="checkbox"
                           checked={brand.show_label !== false}
                           onChange={(e) => updateBrand(i, { show_label: e.target.checked })}
-                          className="h-3.5 w-3.5 accent-[var(--color-mint)]"
+                          className="h-3.5 w-3.5 accent-[var(--color-action)]"
                         />
                         Show name below logo
                       </label>
@@ -449,106 +596,82 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
             </div>
           )}
 
+          {section.id === "newsletter" && (
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-ceramic)]">Background</label>
+              <SurfacePicker
+                label="Newsletter background"
+                options={NEWSLETTER_SURFACES}
+                value={surface}
+                onChange={setSurface}
+              />
+            </div>
+          )}
+
           {section.id === "categories" && (
             <>
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-[var(--color-ceramic)]">Tile shape</label>
-                <div className="flex gap-2">
-                  {SHAPE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setTileShape(opt.value)}
-                      className={[
-                        "flex flex-1 flex-col items-center gap-1.5 border p-2.5 transition-all",
-                        opt.radius,
-                        tileShape === opt.value
-                          ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)]"
-                          : "border-gray-200 hover:border-gray-300",
-                      ].join(" ")}
-                    >
-                      <span
-                        className={`h-6 w-6 ${opt.radius}`}
-                        style={{ backgroundColor: tileShape === opt.value ? "var(--color-mint)" : "#d1d5db" }}
-                      />
-                      <span className="text-[10px] font-semibold text-[var(--color-ceramic)]">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[10px] text-gray-300">Only applies once at least one tile below is set.</p>
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--color-ceramic)]">Layout</span>
+                <ChoicePicker
+                  options={TILE_LAYOUT_OPTIONS}
+                  value={tileLayout}
+                  defaultValue="featured"
+                  onChange={setTileLayout}
+                />
+                <p className="text-[10px] leading-snug text-[var(--color-slate)]">
+                  {uniform
+                    ? "Every category is the same light-grey square, with no featured card. Each tile's own frame and background below are kept but not used — switch back to bring them back."
+                    : "Each tile picks its frame and background from a fixed set. The big \"Featured\" card is optional — give no tile that frame and there is none."}
+                  {" "}Each category can have one tile.
+                </p>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[var(--color-ceramic)]">Icon colour</label>
-                  {tileAccentColor && (
-                    <button
-                      type="button"
-                      onClick={() => setTileAccentColor("")}
-                      className="text-[10px] text-[var(--color-slate)] hover:text-red-500 transition-colors"
-                    >
-                      Reset to per-category colours
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="color"
-                    value={tileAccentColor || "#F5A623"}
-                    onChange={(e) => setTileAccentColor(e.target.value)}
-                    className="h-8 w-10 cursor-pointer rounded border border-gray-100 p-0.5"
+              {!uniform && (
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-[var(--color-ceramic)]">Featured tile background</label>
+                  <SurfacePicker
+                    label="Featured tile background"
+                    options={FEATURED_SURFACES}
+                    value={featuredSurface}
+                    onChange={setFeaturedSurface}
                   />
-                  <p className="text-[10px] text-gray-300">
-                    One colour for every tile&apos;s icon — including the automatic strip below,
-                    not just custom tiles. Leave unset to keep each category&apos;s own colour.
-                  </p>
                 </div>
-              </div>
+              )}
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[var(--color-ceramic)]">Sub-label text</label>
-                  {tileTextColor && (
-                    <button
-                      type="button"
-                      onClick={() => setTileTextColor("")}
-                      className="text-[10px] text-[var(--color-slate)] hover:text-red-500 transition-colors"
-                    >
-                      Reset to white
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="color"
-                    value={tileTextColor || "#ffffff"}
-                    onChange={(e) => setTileTextColor(e.target.value)}
-                    className="h-8 w-10 cursor-pointer rounded border border-gray-100 p-0.5"
-                  />
-                  <div className="flex gap-1">
-                    {(["sm", "md", "lg"] as const).map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setTileTextSize(size)}
-                        className={[
-                          "h-8 w-8 rounded border text-[10px] font-bold uppercase transition-all",
-                          tileTextSize === size
-                            ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)] text-[var(--color-mint)]"
-                            : "border-gray-200 text-[var(--color-slate)] hover:border-gray-300",
-                        ].join(" ")}
-                        title={`${size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"} text`}
-                      >
-                        {size}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[10px] text-gray-300">
-                    Colour + size of the &quot;Below EGP 399&quot;-style text over a tile. There&apos;s no
-                    background behind it — pick a colour with enough contrast on your photos.
-                  </p>
-                </div>
-              </div>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
+                <input
+                  type="checkbox"
+                  checked={showAllTile}
+                  onChange={(e) => setShowAllTile(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
+                />
+                <span>
+                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
+                    Show the &quot;All categories&quot; tile
+                  </span>
+                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
+                    The last tile, with the dotted X, links to the page listing every category.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
+                <input
+                  type="checkbox"
+                  checked={subLabels}
+                  onChange={(e) => setSubLabels(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
+                />
+                <span>
+                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
+                    Show a sub line on every tile
+                  </span>
+                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
+                    On: each tile shows its sub line, or &quot;Shop now&quot; if it has none. Off: no
+                    tile shows one, so the grid stays even.
+                  </span>
+                </span>
+              </label>
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -560,9 +683,16 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   </label>
                   <Button
                     type="button" variant="outline" size="sm"
+                    // Starts on the first home-page category that has no tile yet. It used
+                    // to start on categories[0] — alphabetically "Car Accessories" — and two
+                    // tiles kept that by mistake while their photos were uploaded.
                     onClick={() => setTiles((prev) => [
                       ...prev,
-                      { category_slug: categories[0]?.slug ?? "", label: "", sublabel: "", image_url: "" },
+                      {
+                        category_slug:
+                          categories.find((c) => !c.parent_id && c.is_visible && c.in_carousel && !prev.some((t) => t.category_slug === c.slug))?.slug ?? "",
+                        label: "", sublabel: "", image_url: "",
+                      },
                     ])}
                     disabled={categories.length === 0}
                     className="h-7 px-2.5 text-[11px] border-dashed border-gray-200"
@@ -574,6 +704,14 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   {tiles.map((tile, i) => {
                     const cat = categories.find((c) => c.slug === tile.category_slug);
                     const hidden = cat && !(cat.is_visible && cat.in_carousel);
+                    const firstUse = tiles.findIndex((t) => t.category_slug === tile.category_slug);
+                    const duplicateOf = tile.category_slug && firstUse < i ? firstUse + 1 : null;
+                    const frame = tile.frame ?? (i === 0 ? "featured" : "square");
+                    const effective = tile.surface ?? (frame === "featured" ? featuredSurface : "light");
+                    const neonTiles = tiles.filter((t, k) => {
+                      const f = t.frame ?? (k === 0 ? "featured" : "square");
+                      return (t.surface ?? (f === "featured" ? featuredSurface : "light")) === "lime";
+                    }).length;
                     return (
                       <div key={i} className="space-y-2 rounded-xl border border-gray-100 p-2.5">
                         <div className="flex items-start gap-2">
@@ -584,7 +722,13 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                           >
                             <option value="" disabled>Choose a category…</option>
                             {categories.map((c) => (
-                              <option key={c.id} value={c.slug}>{c.name}</option>
+                              <option
+                                key={c.id}
+                                value={c.slug}
+                                disabled={c.slug !== tile.category_slug && tiles.some((t) => t.category_slug === c.slug)}
+                              >
+                                {c.name}
+                              </option>
                             ))}
                           </select>
                           <button
@@ -596,6 +740,12 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
+                        {duplicateOf && (
+                          <p className="text-[10px] font-medium text-red-600">
+                            Tile {duplicateOf} already shows this category, so the home page skips this
+                            one. Choose the category this photo is for.
+                          </p>
+                        )}
                         {hidden && (
                           <p className="text-[10px] font-medium text-amber-500">
                             Hidden or not in the home carousel — this tile won&apos;t appear until fixed at
@@ -611,38 +761,69 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                         <Input
                           value={tile.sublabel ?? ""}
                           onChange={(e) => updateTile(i, { sublabel: e.target.value })}
-                          placeholder='Sub-label, e.g. "Below EGP 399" (optional)'
+                          placeholder={subLabels ? 'Sub line, e.g. "Below EGP 399" (empty shows "Shop now")' : 'Sub line — hidden while "Show a sub line" is off'}
                           className="h-8 text-xs border-gray-100"
                         />
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-2 text-[11px] text-[var(--color-slate)]">
-                            <input
-                              type="color"
-                              value={tile.accent_color || "#00A699"}
-                              onChange={(e) => updateTile(i, { accent_color: e.target.value })}
-                              className="h-7 w-9 cursor-pointer rounded border border-gray-100 p-0.5"
-                            />
-                            Override for this tile
-                            <span className="text-gray-300">
-                              — {tile.accent_color ? tile.accent_color : "using Icon colour above"}
-                            </span>
-                          </label>
-                          {tile.accent_color && (
-                            <button
-                              type="button"
-                              onClick={() => updateTile(i, { accent_color: "" })}
-                              className="text-[10px] text-[var(--color-slate)] hover:text-red-500 transition-colors"
-                            >
-                              Reset
-                            </button>
+                        {!uniform && (<>
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-semibold text-[var(--color-ceramic)]">Frame</span>
+                          <ChoicePicker
+                            options={FRAME_OPTIONS}
+                            value={tile.frame}
+                            defaultValue={i === 0 ? "featured" : "square"}
+                            onChange={(frame) => updateTile(i, { frame })}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-semibold text-[var(--color-ceramic)]">Background</span>
+                          <div role="radiogroup" aria-label={`Tile ${i + 1} background`} className="flex flex-wrap items-center gap-1.5">
+                            {TILE_SURFACES.map((opt) => {
+                              const on = tile.surface === opt.value;
+                              return (
+                                <button
+                                  key={opt.label}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={on}
+                                  onClick={() => updateTile(i, { surface: opt.value })}
+                                  className={[
+                                    "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-all",
+                                    on
+                                      ? "border-[var(--color-action)] bg-[var(--color-action-soft)] text-[var(--color-action)]"
+                                      : "border-gray-200 text-[var(--color-slate)] hover:border-gray-300",
+                                  ].join(" ")}
+                                >
+                                  {opt.value && (
+                                    <span
+                                      className="h-3 w-3 rounded-full ring-1 ring-black/15"
+                                      style={{ backgroundColor: SURFACE_SAMPLE[opt.value].bg }}
+                                    />
+                                  )}
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[10px] text-gray-400">
+                            Default: the featured background above for a featured tile, light grey for the rest.
+                          </p>
+                          {effective === "lime" && neonTiles > 1 && (
+                            <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
+                              Neon is for one tile at most — {neonTiles} tiles are neon now. {LIME_NOTICE}
+                            </p>
                           )}
                         </div>
+                        </>)}
                         <ImageField
                           label="Photo"
                           value={tile.image_url}
                           onChange={(url) => updateTile(i, { image_url: url })}
                           slugHint="storefront-categories"
                         />
+                        <p className="text-[10px] leading-snug text-gray-400">
+                          Use a cut-out product image, transparent background. A photo on white shows
+                          as a white box on the tile.
+                        </p>
                       </div>
                     );
                   })}
@@ -671,7 +852,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   type="button" variant="outline" size="sm"
                   onClick={() => setSlides((prev) => [
                     ...prev,
-                    { desktop_image_url: "", mobile_image_url: "", href: "" },
+                    { layout: "split", desktop_image_url: "", mobile_image_url: "", href: "" },
                   ])}
                   className="h-7 px-2.5 text-[11px] border-dashed border-gray-200"
                 >
@@ -679,11 +860,23 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                 </Button>
               </div>
               <div className="space-y-3">
-                {slides.map((slide, i) => (
+                {slides.map((slide, i) => {
+                  const layout = slide.layout ?? "split";
+                  return (
                   <div key={i} className="space-y-3 rounded-xl border border-gray-100 p-2.5">
                     <div className="flex items-start gap-2">
                       <div className="flex-1 space-y-2.5">
                         <div className="space-y-1.5">
+                          <span className="text-xs font-semibold text-[var(--color-ceramic)]">Layout</span>
+                          <ChoicePicker
+                            options={LAYOUT_OPTIONS}
+                            value={slide.layout}
+                            defaultValue="split"
+                            onChange={(v) => updateSlide(i, { layout: v })}
+                          />
+                          <p className="text-[10px] leading-snug text-[var(--color-slate)]">{LAYOUT_HELP[layout]}</p>
+                        </div>
+                        <div className="space-y-1.5 border-t border-dashed border-gray-100 pt-2.5">
                           <ImageField
                             label="Desktop image"
                             value={slide.desktop_image_url}
@@ -691,22 +884,27 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                             slugHint="storefront-hero"
                             uploadMode="banner"
                           />
-                          <RatioPicker
-                            options={DESKTOP_RATIO_OPTIONS}
-                            value={slide.desktop_aspect_ratio}
-                            defaultValue="wide-banner"
-                            onChange={(v) => updateSlide(i, { desktop_aspect_ratio: v })}
-                          />
+                          {/* Only "full" shows the desktop image in its own shape. */}
+                          {layout === "full" && (
+                            <ChoicePicker
+                              options={DESKTOP_RATIO_OPTIONS}
+                              value={slide.desktop_aspect_ratio}
+                              defaultValue="wide-banner"
+                              onChange={(v) => updateSlide(i, { desktop_aspect_ratio: v })}
+                            />
+                          )}
                         </div>
                         <div className="space-y-1.5 border-t border-dashed border-gray-100 pt-2.5">
                           <ImageField
-                            label="Mobile image (optional — falls back to desktop)"
+                            label={layout === "full"
+                              ? "Mobile image (optional — falls back to desktop)"
+                              : "Image beside the headline (optional — falls back to desktop)"}
                             value={slide.mobile_image_url}
                             onChange={(url) => updateSlide(i, { mobile_image_url: url })}
                             slugHint="storefront-hero"
                             uploadMode="banner"
                           />
-                          <RatioPicker
+                          <ChoicePicker
                             options={MOBILE_RATIO_OPTIONS}
                             value={slide.mobile_aspect_ratio}
                             defaultValue="square"
@@ -730,7 +928,8 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                       className="h-8 text-xs border-gray-100 font-mono"
                     />
                   </div>
-                ))}
+                  );
+                })}
                 {slides.length === 0 && (
                   <p className="text-[11px] text-gray-300">No custom slides — showing the built-in 3 photos.</p>
                 )}

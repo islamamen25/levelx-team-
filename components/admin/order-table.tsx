@@ -119,7 +119,7 @@ export function OrderTable({ initialOrders, locale }: OrderTableProps) {
           value={statusFilter}
           onChange={(e) => setStatus(e.target.value as "All" | OrderStatus)}
           aria-label={isAr ? "تصفية حسب الحالة" : "Filter by status"}
-          className="h-10 min-w-[9rem] rounded-xl border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-mint)] focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)]/15"
+          className="h-10 min-w-[9rem] rounded-xl border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-action)] focus:outline-none focus:ring-2 focus:ring-[var(--color-action)]/15"
         >
           <option value="All">{isAr ? "كل الحالات" : "All statuses"}</option>
           {STATUSES.map((s) => (
@@ -190,7 +190,7 @@ export function OrderTable({ initialOrders, locale }: OrderTableProps) {
                       href={`tel:${o.phone}`}
                       dir="ltr"
                       onClick={(e) => e.stopPropagation()}
-                      className="text-sm text-[var(--color-mint)] hover:underline"
+                      className="text-sm text-[var(--color-action)] hover:underline"
                     >
                       {o.phone}
                     </a>
@@ -219,7 +219,7 @@ export function OrderTable({ initialOrders, locale }: OrderTableProps) {
                         disabled={savingId === o.id}
                         onChange={(e) => changeStatus(o.id, e.target.value as OrderStatus)}
                         aria-label={isAr ? `حالة الطلب ${o.order_number}` : `Status for order ${o.order_number}`}
-                        className={`h-8 rounded-full px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[var(--color-mint)]/30 disabled:opacity-50 ${STATUS_STYLES[o.status]}`}
+                        className={`h-8 rounded-full px-3 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[var(--color-action)]/30 disabled:opacity-50 ${STATUS_STYLES[o.status]}`}
                       >
                         {STATUSES.map((s) => (
                           <option key={s} value={s}>{STATUS_LABELS[s][isAr ? "ar" : "en"]}</option>
@@ -306,7 +306,7 @@ export function OrderTable({ initialOrders, locale }: OrderTableProps) {
                             <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-slate)]">
                               <Phone className="h-3 w-3" /> {isAr ? "التواصل" : "Contact"}
                             </p>
-                            <a href={`tel:${o.phone}`} dir="ltr" className="block text-[var(--color-mint)] hover:underline">
+                            <a href={`tel:${o.phone}`} dir="ltr" className="block text-[var(--color-action)] hover:underline">
                               {o.phone}
                             </a>
                             {o.email && (

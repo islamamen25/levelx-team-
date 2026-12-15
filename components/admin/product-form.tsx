@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { DiscountBadge } from "@/components/ui/discount-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import type { DbProduct, DbVariant, DbTranslation, ProductCondition } from "@/lib/supabase";
 import { toSquareWebp } from "@/lib/image-client";
+import { WarrantySelect } from "@/components/admin/warranty-select";
 
 const CONDITIONS: { value: ProductCondition; label: string; desc: string; color: string }[] = [
   { value: "Premium",   label: "Premium",   desc: "Like new, flawless",          color: "bg-violet-100 text-violet-700 border-violet-200" },
@@ -54,6 +55,8 @@ interface FormState {
   specs: { key: string; value: string }[];
   variants: VariantDraft[];
   translations: { en: TranslationDraft; ar: TranslationDraft };
+  /** This product's own warranty in months; null ⇒ none of its own. */
+  warrantyMonths: number | null;
 }
 
 const defaultVariant = (): VariantDraft => ({
@@ -96,6 +99,7 @@ function initForm(product?: DbProduct, variants?: DbVariant[], translations?: Db
       specs: [{ key: "", value: "" }],
       variants: [defaultVariant()],
       translations: translationState,
+      warrantyMonths: null,
     };
   }
   return {
@@ -120,6 +124,7 @@ function initForm(product?: DbProduct, variants?: DbVariant[], translations?: Db
         }))
       : [defaultVariant()],
     translations: translationState,
+    warrantyMonths: product.warranty_months ?? null,
   };
 }
 
@@ -386,6 +391,11 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
           };
         })
         .filter((t) => t.title || t.description || Object.keys(t.specs).length > 0),
+      // Sent when the product row already has the column (migration 0011 applied) or the
+      // admin picked a period — so before 0011 an untouched form still saves.
+      ...(form.warrantyMonths != null || (product && "warranty_months" in product)
+        ? { warranty_months: form.warrantyMonths }
+        : {}),
     };
 
     const url = product ? `/api/admin/products?id=${product.id}` : "/api/admin/products";
@@ -478,7 +488,7 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
                 <Label className="text-xs font-semibold text-[var(--color-ceramic)]">Product Name *</Label>
                 <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   placeholder="e.g. Apple iPhone 15" required dir="auto"
-                  className="h-9 text-sm border-gray-200 focus:border-[var(--color-mint)]" />
+                  className="h-9 text-sm border-gray-200 focus:border-[var(--color-action)]" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-[var(--color-ceramic)]">Brand</Label>
@@ -500,7 +510,7 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
                   <select
                     value={form.categoryId}
                     onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-                    className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-mint)]"
+                    className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-action)]"
                   >
                     <option value="">Select category…</option>
                     {categories.map((cat) => (
@@ -513,6 +523,21 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
                     placeholder="Category UUID"
                     className="h-9 text-sm border-gray-200 font-mono" />
                 )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="product-warranty" className="text-xs font-semibold text-[var(--color-ceramic)]">Warranty</Label>
+                <WarrantySelect
+                  id="product-warranty"
+                  value={form.warrantyMonths}
+                  onChange={(warrantyMonths) => setForm((f) => ({ ...f, warrantyMonths }))}
+                  emptyLabel="Not set — use Specs or the store default"
+                  allowNone
+                />
+                <p className="text-[11px] leading-snug text-[var(--color-slate)]">
+                  Shown on the product page, e.g. &quot;2-year warranty&quot;. &quot;No warranty&quot;
+                  hides the warranty row on the product page, whatever the store default. Not set: a &quot;Warranty&quot;
+                  line in Specs, else the default in Builder → Delivery &amp; warranty.
+                </p>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -589,18 +614,20 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-[var(--color-ceramic)]">Discount Badge</Label>
-                  <div className="flex items-center gap-2">
+                  <Label className="text-xs font-semibold text-[var(--color-ceramic)]">Discount Badge (round badge)</Label>
+                  <div className="flex items-center gap-3">
                     <Input value={variant.discount_badge}
                       onChange={(e) => updateVariant(idx, "discount_badge", e.target.value)}
-                      placeholder='e.g. "20% OFF"'
+                      placeholder='e.g. "-20%" or "Offer"'
                       className="h-9 text-sm border-gray-200" />
-                    {variant.discount_badge && (
-                      <Badge className="shrink-0 bg-[var(--color-mint)] text-white hover:bg-[var(--color-mint)] text-[10px] px-2 py-0.5">
-                        {variant.discount_badge}
-                      </Badge>
+                    {variant.discount_badge.trim() && (
+                      <DiscountBadge text={variant.discount_badge.trim()} shape="circle" className="shrink-0" />
                     )}
                   </div>
+                  <p className="text-[10px] text-[var(--color-iron)]">
+                    Shows as a round Graphite badge with neon text on the product&apos;s photo — on the home page cards and the
+                    product page. Leave empty for no circle. A word or a number fits best.
+                  </p>
                 </div>
               </div>
             ))}
@@ -706,11 +733,11 @@ export function ProductForm({ product, variants, translations, onClose, onSaved,
               className={[
                 "flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-10 cursor-pointer transition-all",
                 dragOver
-                  ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)]"
+                  ? "border-[var(--color-action)] bg-[var(--color-action-soft)]"
                   : "border-gray-200 bg-[var(--color-obsidian)] hover:border-gray-300",
               ].join(" ")}>
               {uploading
-                ? <Loader2 className="h-8 w-8 text-[var(--color-mint)] animate-spin" />
+                ? <Loader2 className="h-8 w-8 text-[var(--color-action)] animate-spin" />
                 : <Upload className="h-8 w-8 text-gray-300" />}
               <div className="text-center">
                 <p className="text-sm font-semibold text-[var(--color-ceramic)]">

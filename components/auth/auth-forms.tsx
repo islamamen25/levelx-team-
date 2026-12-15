@@ -21,7 +21,7 @@ interface Props {
 const initialState: AuthActionState = {};
 
 const inputClass =
-  "w-full rounded-xl border border-[var(--color-iron)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-mint)] focus:outline-none";
+  "w-full rounded-xl border border-[var(--color-iron)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-action)] focus:outline-none";
 const labelClass = "mb-1 block text-sm font-semibold text-[var(--color-ceramic)]";
 
 /**
@@ -59,7 +59,7 @@ function SignInPanel({ locale, next }: { locale: string; next: string }) {
       <input type="hidden" name="next" value={next} />
 
       {state.error && (
-        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{state.error}</div>
+        <div className="rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">{state.error}</div>
       )}
 
       <div>
@@ -91,7 +91,7 @@ function SignInPanel({ locale, next }: { locale: string; next: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="mt-1 w-full rounded-full bg-[var(--color-mint)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+        className="mt-1 w-full rounded-full bg-[var(--color-action)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-50"
       >
         {isPending ? t("signingIn") : t("signInCta")}
       </button>
@@ -113,7 +113,7 @@ function SignUpPanel({ locale, next }: { locale: string; next: string }) {
 
   if (state.needsConfirmation) {
     return (
-      <div className="rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-700">
+      <div className="rounded-xl bg-bg-card px-4 py-4 text-sm text-status-success">
         <p className="font-semibold">{t("checkEmail")}</p>
         <p className="mt-1">{t("checkEmailBody")}</p>
       </div>
@@ -125,7 +125,7 @@ function SignUpPanel({ locale, next }: { locale: string; next: string }) {
       <input type="hidden" name="next" value={next} />
 
       {state.error && (
-        <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{state.error}</div>
+        <div className="rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">{state.error}</div>
       )}
 
       <div>
@@ -184,7 +184,7 @@ function SignUpPanel({ locale, next }: { locale: string; next: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="mt-1 w-full rounded-full bg-[var(--color-mint)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+        className="mt-1 w-full rounded-full bg-[var(--color-action)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-50"
       >
         {isPending ? t("signingUp") : t("signUpCta")}
       </button>

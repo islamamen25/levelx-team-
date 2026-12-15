@@ -53,6 +53,12 @@
     "signedInAs": "Signed in as {email}",
     "signOut": "Sign out"
   },
+  "hero": {
+    "tag": "Cash on delivery across Egypt",
+    "title": "Original tech, delivered to your door.",
+    "subtitle": "Chargers, power banks, cables and more from brands you know, with a warranty on every device.",
+    "cta": "Shop now"
+  },
   "home": {
     "categoriesTitle": "Shop by category",
     "categoriesSub": "Find the right device for you.",
@@ -66,13 +72,17 @@
     },
     "trustTitle": "The LevelX promise",
     "trust": {
-      "warranty": "1-year warranty",
-      "warrantySub": "Included on every device",
-      "returns": "30-day returns",
-      "returnsSub": "No-hassle refunds",
+      "warranty": "Warranty on every device",
+      "warrantySub": "Period shown on each product",
+      "returns": "14-day returns",
+      "returnsSub": "30 days for defective items",
       "delivery": "Free delivery",
       "deliverySub": "On all orders"
-    }
+    },
+    "featuredBadge": "Featured",
+    "allCategories": "All categories",
+    "allCategoriesSub": "Browse the full catalog",
+    "tileShopNow": "Shop now"
   },
   "featured": {
     "label": "Staff picks",
@@ -89,7 +99,7 @@
     "relatedProducts": "You may also like",
     "reviews": "reviews",
     "condition": "Choose condition",
-    "conditionHelp": "All conditions include a 1-year warranty.",
+    "conditionHelp": "Every device comes with a warranty.",
     "savings": "You save",
     "inStock": "In stock",
     "outOfStock": "Out of stock",
@@ -99,15 +109,19 @@
     "quantity": "Quantity",
     "shipping": "Free standard delivery",
     "trust": {
-      "warranty": "1-year warranty included",
-      "warrantySub": "Repair, replace or refund",
-      "returns": "30-day free returns",
-      "returnsSub": "Change your mind, no hassle",
+      "warranty": "Warranty on every device",
+      "warrantySub": "Period shown on each product",
+      "warrantyYears": "{count, plural, one {1-year warranty} other {#-year warranty}}",
+      "warrantyMonths": "{count, plural, one {1-month warranty} other {#-month warranty}}",
+      "warrantyThisSub": "On this product",
+      "returns": "14-day returns",
+      "returnsSub": "30 days for defective items",
       "delivery": "Free standard delivery",
       "deliverySub": "Dispatched within 1–2 working days"
     },
     "smartAddons": "Smart Add-ons",
-    "smartAddonsSub": "Frequently bought together"
+    "smartAddonsSub": "Frequently bought together",
+    "bestseller": "Bestseller"
   },
   "condition": {
     "fair": "Fair",
@@ -121,12 +135,15 @@
   },
   "plp": {
     "title": "Tech & accessories",
-    "subtitle": "Every product backed by a 1-year warranty and 30-day returns.",
-    "resultsCount": "{count} products",
+    "subtitle": "Every product comes with a warranty and 14-day returns.",
+    "resultsCount": "{count, plural, one {# product} other {# products}}",
     "filters": "Filters",
     "clearFilters": "Clear all",
     "filterCategory": "Category",
     "filterCondition": "Condition",
+    "filterStatus": "Availability",
+    "filterInStock": "In stock",
+    "filterOnSale": "On sale",
     "filterBrand": "Brand",
     "filterPrice": "Price range",
     "filterPriceMin": "Min",
@@ -137,7 +154,19 @@
     "sortPriceAsc": "Price: low to high",
     "sortPriceDesc": "Price: high to low",
     "flashDeal": "Flash deal",
-    "save": "Save {amount}"
+    "save": "Save {amount}",
+    "pagination": "Pages",
+    "pagePrev": "Previous",
+    "pageNext": "Next",
+    "pageN": "Page {n}"
+  },
+  "category": {
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "empty": "No products in {name} yet.",
+    "emptyHint": "Check back soon — we're adding new items regularly.",
+    "metaDescription": "Browse our full collection of {name} products."
   },
   "checkout": {
     "title": "Checkout",
@@ -182,7 +211,7 @@
     "errorValidation": "Please check your details — some fields need fixing before we can place the order.",
     "trustNoPrepay": "No prepayment",
     "trustInspect": "Inspect before you pay",
-    "trustReturns": "30-day returns"
+    "trustReturns": "14-day returns"
   },
   "dashboard": {
     "title": "CEO Dashboard",

@@ -46,20 +46,37 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           background: "#fff",
-          color: "#1d1d1f",
+          color: "#121416",
           fontFamily:
             "system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif",
           padding: "1.5rem",
         }}
       >
         <div style={{ maxWidth: "26rem", textAlign: "center" }}>
-          <p style={{ fontSize: "2.5rem", fontWeight: 800, margin: 0 }}>
-            Level<span style={{ color: "#24BE90" }}>X</span>
+          {/* The logo, inline: this page replaces the root layout, so neither the
+              Logo component's CSS classes nor the fonts are guaranteed to load.
+              Same geometry as components/layout/logo.tsx. */}
+          <p dir="ltr" style={{ fontSize: "2rem", margin: 0, lineHeight: 1 }}>
+            <svg viewBox="0 0 1700 355" role="img" aria-label="LEVEL X" style={{ height: "1.3em", width: "auto", display: "block" }}>
+              <path d="M0 0 L98 0 L195 103 L145 155 Z" fill="#121416" />
+              <path d="M432 0 L334 0 L237 103 L287 155 Z" fill="#121416" />
+              <path d="M0 355 L98 355 L195 252 L145 200 Z" fill="#121416" />
+              <path d="M432 355 L334 355 L237 252 L287 200 Z" fill="#121416" />
+              <path d="M216 127 L264 177.5 L216 228 L168 177.5 Z" fill="#E6FF00" />
+              <g transform="translate(544 82)" fill="#121416">
+                <path d="M0 0 L42 0 L42 157 L139 157 L139 191 L0 191 Z" />
+                <path d="M174 0 L313 0 L313 35 L216 35 L216 76 L307 76 L307 110 L216 110 L216 156 L316 156 L316 191 L174 191 Z" />
+                <path d="M338 0 L384 0 L434.5 153 L485 0 L531 0 L459.5 191 L409.5 191 Z" />
+                <path d="M560 0 L699 0 L699 35 L602 35 L602 76 L693 76 L693 110 L602 110 L602 156 L702 156 L702 191 L560 191 Z" />
+                <path d="M743 0 L785 0 L785 157 L882 157 L882 191 L743 191 Z" />
+                <path d="M973 0 L1021.5 0 L1063 64 L1104.5 0 L1153 0 L1089 94.5 L1155 191 L1106.5 191 L1063 125 L1019.5 191 L971 191 L1037 94.5 Z" />
+              </g>
+            </svg>
           </p>
           <h1 style={{ fontSize: "1.25rem", fontWeight: 700, marginTop: "1.5rem" }}>
             {copy.title}
           </h1>
-          <p style={{ fontSize: "0.875rem", color: "#6e6e73", marginTop: "0.5rem" }}>
+          <p style={{ fontSize: "0.875rem", color: "#4A4E58", marginTop: "0.5rem" }}>
             {copy.body}
           </p>
 
@@ -75,7 +92,7 @@ export default function GlobalError({
             <button
               onClick={reset}
               style={{
-                background: "#24BE90",
+                background: "#121416",
                 color: "#fff",
                 border: "none",
                 borderRadius: "999px",
@@ -91,12 +108,12 @@ export default function GlobalError({
             <a
               href={isArabic ? "/ar" : "/en"}
               style={{
-                border: "1px solid #d2d2d7",
+                border: "1px solid #E8E9EC",
                 borderRadius: "999px",
                 padding: "0.75rem 1.5rem",
                 fontSize: "0.875rem",
                 fontWeight: 700,
-                color: "#1d1d1f",
+                color: "#121416",
                 textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
@@ -109,7 +126,7 @@ export default function GlobalError({
 
           {/* Support can map this back to the server log without the user reading a stack. */}
           {error.digest && (
-            <p style={{ fontSize: "0.6875rem", color: "#a1a1a6", marginTop: "1.5rem" }}>
+            <p style={{ fontSize: "0.6875rem", color: "#4A4E58", marginTop: "1.5rem" }}>
               {copy.ref}: <span style={{ fontFamily: "monospace" }}>{error.digest}</span>
             </p>
           )}

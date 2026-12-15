@@ -7,7 +7,7 @@ import { Bestsellers }    from "@/components/home/bestsellers";
 import { TopBrands }      from "@/components/home/top-brands";
 import { Newsletter }     from "@/components/home/newsletter";
 import { TrustBanner }    from "@/components/home/trust-banner";
-import { getStoreConfig, type PageSection } from "@/lib/store-config";
+import { getStoreConfig, sectionSurface, type PageSection } from "@/lib/store-config";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -17,15 +17,17 @@ const SECTION_REGISTRY: Record<
   string,
   ({ locale, section }: { locale: string; section: PageSection }) => React.ReactElement
 > = {
-  hero:        ({ locale, section }) => <HeroSlider locale={locale} slides={section.slides} />,
+  // The hero's headline is the page <h1> (see the sr-only fallback below).
+  hero:        ({ locale, section }) => <HeroSlider locale={locale} slides={section.slides} asH1 />,
   categories:  ({ locale, section }) => (
+    // The old shape / accent / text-colour settings are not read — see category-tiles.tsx.
     <CategoryTiles
       locale={locale}
-      tileShape={section.tile_shape}
       tiles={section.tiles}
-      tileAccentColor={section.tile_accent_color}
-      tileTextColor={section.tile_text_color}
-      tileTextSize={section.tile_text_size}
+      featuredSurface={sectionSurface(section.featured_surface)}
+      showSubLabels={section.tile_sub_labels === true}
+      layout={section.tile_layout === "uniform" ? "uniform" : "featured"}
+      showAllTile={section.show_all_tile !== false}
     />
   ),
   featured:    ({ locale, section }) => (
@@ -47,7 +49,9 @@ const SECTION_REGISTRY: Record<
       productIds={section.product_ids}
     />
   ),
-  newsletter:  ({ locale }) => <Newsletter locale={locale} />,
+  newsletter:  ({ locale, section }) => (
+    <Newsletter locale={locale} surface={sectionSurface(section.surface)} />
+  ),
   trust:       ({ locale }) => <TrustBanner locale={locale} />,
 };
 
@@ -62,16 +66,19 @@ export default async function HomePage({ params }: Props) {
     .map((s) => ({ id: s.id, section: s, Component: SECTION_REGISTRY[s.id] }))
     .filter((s) => s.Component !== undefined);
 
+  const heroVisible = sections.some((s) => s.id === "hero");
+
   return (
     <>
-      {/* The page had no <h1> at all — headings started at <h2>, which breaks
-          screen-reader document outline and weakens the most important page for SEO.
-          It is visually hidden rather than rendered above any one section: the hero is
-          images-only now (no headline of its own), and every other section's <h2> is
-          equally weighted — there's no single "main" heading to promote instead. */}
-      <h1 className="sr-only">
-        {tc("brand")} — {tc("tagline")}
-      </h1>
+      {/* The hero's headline is the page's <h1>. When an admin hides the hero in the
+          Builder there is no visible headline left, so fall back to a visually-hidden
+          one — headings starting at <h2> break the screen-reader outline and weaken
+          the most important page for SEO. */}
+      {!heroVisible && (
+        <h1 className="sr-only">
+          {tc("brand")} — {tc("tagline")}
+        </h1>
+      )}
       {sections.map(({ id, section, Component }) => (
         <Component key={id} locale={locale} section={section} />
       ))}

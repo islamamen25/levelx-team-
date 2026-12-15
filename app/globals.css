@@ -3,132 +3,191 @@
 @import "shadcn/tailwind.css";
 
 /* ─────────────────────────────────────────────────────────────
-   LEVELX DESIGN SYSTEM — Light Mode Only
-   Apple/Dyson restraint × Back Market conversion mechanics.
-   Pure white + #F5F5F7 surfaces. Mint #00A699 CTAs only.
-   CSS logical properties throughout for LTR/RTL parity.
+   LEVEL X DESIGN SYSTEM — light mode, LEVEL X brand palette (2026-12-14).
+   Replaces the Back Market colours of 2026-12-13: mint/green deals, lilac
+   selection, info blue, sale red, cream and the per-category rainbow are gone.
+
+   The palette
+   · Core: Graphite #121416, White #FFFFFF, Steel #2D3038, Signal Neon #E6FF00.
+   · Neutral greys for surfaces, borders and secondary text:
+     #F5F5F6 · #E8E9EC · #C9CCD2 · #4A4E58.
+   · Three status colours — for short text and small icons ONLY ("In stock",
+     "Only 1 left", errors). Never a background, button or decoration.
+
+   Rules
+   1. Neon is a fill with Graphite text on it, or text/icons on a Graphite fill.
+      Never text, a border, an icon or a thin line on white or light grey: there
+      it has 1.1 : 1 contrast and disappears.
+   2. One neon moment per screen. The home hero is the home page's; nothing else
+      lime may share its viewport.
+   3. Primary buttons on light surfaces: Graphite fill, white text. On Graphite a
+      primary button may be neon with Graphite text.
+   4. No gradients, no coloured shadows, no colours outside these tokens.
+
+   Home page balance by area: white ~60–65%, light greys ~20–25%, Graphite ~10%
+   (text, buttons, badges, and ONE dark section — the newsletter), neon ≤ 5% (the
+   hero plus small touches).
+
+   Colours are P3 oklch (project rule); the hex each was converted from is in the
+   comment. `@theme static` emits every variable to :root, so both utilities
+   (bg-bg-card) and arbitrary values (bg-[var(--color-bg-card)]) work.
+
+   The Storefront Builder's theme colours do NOT override these — see
+   buildThemeCSS() in lib/store-config.ts. The palette is fixed in code on purpose;
+   the Builder offers named choices inside it, never free colours.
 ───────────────────────────────────────────────────────────── */
 
-@theme inline {
-  /* ── Typography ── */
-  --font-sans:    var(--font-inter), "Helvetica Neue", ui-sans-serif, sans-serif;
-  --font-display: var(--font-inter), "Helvetica Neue", ui-sans-serif, sans-serif;
-  --font-arabic:  "Tajawal", "Geeza Pro", ui-sans-serif, sans-serif;
-  --font-mono:    ui-monospace, "Cascadia Code", monospace;
+@theme static {
+  /* ── Brand core ── */
+  --color-brand-graphite: oklch(0.190 0.005 248.1);  /* #121416 */
+  --color-brand-steel:    oklch(0.309 0.015 269.2);  /* #2D3038 */
 
-  /* ── Neutral Palette ── */
-  --color-ceramic:    oklch(0.13 0.003 247);   /* #1D1D1F — primary text */
-  --color-slate:      oklch(0.48 0.003 247);   /* #6E6E73 — muted text */
-  --color-iron:       oklch(0.88 0.003 247);   /* #D2D2D7 — borders */
-  --color-graphite:   oklch(0.94 0.002 247);   /* hover surface */
-  --color-obsidian:   oklch(0.97 0.002 247);   /* #F5F5F7 — section bg */
-  --color-white:      oklch(1 0 0);            /* #FFFFFF */
+  /* ── Surfaces ── */
+  --color-bg-primary:  oklch(1 0 0);               /* #FFFFFF  page, header, footer, product cards */
+  --color-bg-card:     oklch(0.970 0 0);           /* #F5F5F6  cards, pill tabs, service rows */
+  --color-bg-card-alt: oklch(0.934 0.004 271.4);   /* #E8E9EC  card hover */
+  --color-bg-panel:    oklch(0.970 0 0);           /* #F5F5F6  section panels holding white cards */
 
-  /* ── Primary (Mint) — #00A699 family ── */
-  --color-mint:       oklch(0.64 0.10 184);
-  --color-mint-hover: oklch(0.58 0.10 184);
-  --color-mint-soft:  oklch(0.94 0.035 184);
+  /* ── Type ── */
+  --color-text-primary:   oklch(0.190 0.005 248.1);  /* #121416  Graphite: headings, body that matters, buttons */
+  --color-text-secondary: oklch(0.309 0.015 269.2);  /* #2D3038  Steel: body copy, 13.2 : 1 on white */
+  --color-text-muted:     oklch(0.424 0.017 268.3);  /* #4A4E58  metadata, old prices; 8.3 : 1 on white, 7.6 : 1 on #F5F5F6 */
+  --color-text-inverse:   oklch(1 0 0);              /* #FFFFFF  text on Graphite */
+  --color-text-on-lime:   oklch(0.190 0.005 248.1);  /* #121416  the ONLY text colour on neon */
 
-  /* ── Per-category accent palette ── */
-  --color-cat-deals:            oklch(0.64 0.10 184);
-  --color-cat-smartphones:      oklch(0.58 0.19 240);
-  --color-cat-laptops:          oklch(0.58 0.18 290);
-  --color-cat-tablets:          oklch(0.68 0.16 55);
-  --color-cat-consoles:         oklch(0.55 0.18 145);
-  --color-cat-watches:          oklch(0.62 0.17 15);
-  --color-cat-audio:            oklch(0.62 0.15 75);
-  --color-cat-home:             oklch(0.60 0.14 200);
-  --color-cat-deals-soft:       oklch(0.94 0.035 184);
-  --color-cat-smartphones-soft: oklch(0.95 0.05 240);
-  --color-cat-laptops-soft:     oklch(0.95 0.05 290);
-  --color-cat-tablets-soft:     oklch(0.96 0.06 55);
-  --color-cat-consoles-soft:    oklch(0.94 0.05 145);
-  --color-cat-watches-soft:     oklch(0.95 0.05 15);
-  --color-cat-audio-soft:       oklch(0.96 0.05 75);
-  --color-cat-home-soft:        oklch(0.94 0.04 200);
+  /* ── Signal Neon: the hero, small touches (rule 1 above) ── */
+  --color-accent-lime:        oklch(0.949 0.218 116.7); /* #E6FF00 */
+  --color-accent-lime-hover:  oklch(0.892 0.205 116.7); /* #D4EB00 */
+  --color-accent-lime-active: oklch(0.832 0.191 116.4); /* #C2D600 */
+
+  /* ── Logo ── the diamond at the heart of the X mark (components/layout/logo.tsx). */
+  --color-brand-volt: var(--color-accent-lime);
+
+  /* ── Discount / product badges (components/ui/discount-badge.tsx) ── */
+  --color-badge:    oklch(0.190 0.005 248.1);  /* #121416  default badge fill */
+  --color-on-badge: oklch(0.949 0.218 116.7);  /* #E6FF00  badge text on Graphite */
+
+  /* ── Status: short text and small icons only ── */
+  --color-status-success: oklch(0.514 0.117 153.6);  /* #1E7A46  5.35 : 1 on white */
+  --color-status-warning: oklch(0.555 0.146 49.0);   /* #B45309  5.02 : 1 on white */
+  --color-status-danger:  oklch(0.538 0.189 26.4);   /* #C42B2B  5.63 : 1 on white */
+  --color-success: var(--color-status-success);
+
+  /* Retired 2026-12-14 with no uses left: the deal greens, lilac selection, promo
+     purple, info blue, sale red, assistant lilac, cream and the per-category
+     palette. Their roles now use the tokens above — selected chips and options:
+     Graphite / light grey; service rows: bg-card; chat button: brand-graphite. */
+
+  /* ── Borders ── */
+  --color-border-subtle: oklch(0.934 0.004 271.4);   /* #E8E9EC  dividers */
+  --color-border-strong: oklch(0.845 0.009 264.5);   /* #C9CCD2  unselected option outlines, inputs */
+  --color-border-active: oklch(0.190 0.005 248.1);   /* #121416  selected outline */
+
+  /* ── Action — every primary button, selected state and focus ring. ── */
+  --color-action:       oklch(0.190 0.005 248.1);    /* #121416 */
+  --color-action-hover: oklch(0.309 0.015 269.2);    /* #2D3038 */
+  --color-action-soft:  oklch(0.970 0 0);            /* #F5F5F6 */
+
+  /* ── Legacy neutral names, kept as aliases so ~550 existing usages keep working.
+        New code should use the names above. ── */
+  --color-ceramic:  var(--color-text-primary);
+  --color-slate:    var(--color-text-muted);
+  --color-iron:     var(--color-border-subtle);
+  --color-graphite: var(--color-bg-card-alt);   /* NB: a light hover surface, despite the name — the brand colour is --color-brand-graphite */
+  --color-obsidian: var(--color-bg-card);       /* NB: near-white, despite the name */
+  --color-white:    oklch(1 0 0);
 
   /* ── Semantic aliases (shadcn compat) ── */
-  --color-background:      oklch(0.97 0.002 247);
-  --color-foreground:      oklch(0.13 0.003 247);
-  --color-card:            oklch(1 0 0);
-  --color-card-foreground: oklch(0.13 0.003 247);
-  --color-muted:           oklch(0.94 0.002 247);
-  --color-muted-foreground:oklch(0.48 0.003 247);
-  --color-accent:          oklch(0.94 0.002 247);
-  --color-accent-foreground:oklch(0.13 0.003 247);
-  --color-input:           oklch(0.88 0.003 247);
-  --color-border:          oklch(0.88 0.003 247);
-  --color-ring:            oklch(0.64 0.10 184);
+  --color-background:       var(--color-bg-primary);
+  --color-foreground:       var(--color-text-primary);
+  --color-card:             var(--color-bg-primary);
+  --color-card-foreground:  var(--color-text-primary);
+  --color-muted:            var(--color-bg-card);
+  --color-muted-foreground: var(--color-text-muted);
+  --color-accent:           var(--color-bg-card-alt);
+  --color-accent-foreground:var(--color-text-primary);
+  --color-input:            var(--color-border-strong);
+  --color-border:           var(--color-border-subtle);
+  --color-ring:             var(--color-text-primary);
+  /* These seven were missing until 2026-12-13. Without them Tailwind generates no CSS
+     for `bg-popover`, `bg-primary` and the rest, so every admin dialog (components/ui/
+     dialog.tsx → `bg-popover`) had a transparent panel: the page showed through it.
+     Every Button/Badge using the default variant already sets its own background and
+     text colour, so defining primary/secondary changes none of them. */
+  --color-popover:              var(--color-bg-primary);
+  --color-popover-foreground:   var(--color-text-primary);
+  --color-primary:              var(--color-action);
+  --color-primary-foreground:   var(--color-text-inverse);
+  --color-secondary:            var(--color-bg-card);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-destructive:          var(--color-status-danger);
 
-  /* ── Radius scale ── */
-  --radius-sm:  0.375rem;
-  --radius:     0.625rem;
-  --radius-md:  0.75rem;
-  --radius-lg:  1rem;
-  --radius-xl:  1.25rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
+  /* Radius: Tailwind's default scale (sm 4 · md 6 · lg 8 · xl 12 · 2xl 16 · 3xl 24).
+     `--radius` stays for shadcn's calc()s. */
+  --radius: 0.625rem;
 }
 
-/* ── Runtime-accessible brand vars (for var() in JSX arbitrary values) ──
-   CRITICAL: @theme inline does NOT emit CSS vars at runtime.
-   Duplicate all brand tokens here so bg-[var(--color-mint)] works.         */
+/* Type tokens. They reference the next/font variables set on <html> in
+   app/[locale]/layout.tsx, so they must be `inline` (Tailwind docs, "Referencing
+   other variables").
+
+   heading = Space Grotesk (en) / Cairo (ar)
+   body    = Inter (en)         / IBM Plex Sans Arabic (ar)
+   mono    = JetBrains Mono — Latin technical labels only
+
+   The stack switches on the page language instead of being one mixed
+   "Latin face, Arabic face" list. That list can't work with next/font, two ways:
+   · listed second, the Arabic face never loads. next/font gives each Latin face an
+     "X Fallback" face on local Arial with no unicode-range, and Arial has Arabic,
+     so every Arabic character stops there.
+   · listed first, it takes over the English pages too. next/font declares Cairo's
+     and Plex's Latin faces as well (`subsets` only limits what is preloaded), so
+     Latin would render in Cairo/Plex instead of Space Grotesk/Inter.
+   So /ar gets Arabic-first stacks (Latin snippets there use Cairo's/Plex's own Latin,
+   designed to pair with them), and /en gets Latin-only stacks. */
+@theme inline {
+  --font-heading: var(--font-heading-stack);
+  --font-body:    var(--font-body-stack);
+  --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
+  /* Aliases so existing font-sans / font-display classes follow the system. */
+  --font-sans:    var(--font-body-stack);
+  --font-display: var(--font-heading-stack);
+}
+
 :root {
-  --color-ceramic:    oklch(0.13 0.003 247);
-  --color-slate:      oklch(0.48 0.003 247);
-  --color-iron:       oklch(0.88 0.003 247);
-  --color-graphite:   oklch(0.94 0.002 247);
-  --color-obsidian:   oklch(0.97 0.002 247);
-  --color-white:      oklch(1 0 0);
-  --color-mint:       oklch(0.64 0.10 184);
-  --color-mint-hover: oklch(0.58 0.10 184);
-  --color-mint-soft:  oklch(0.94 0.035 184);
-  --font-inter:       "Inter", "Helvetica Neue", ui-sans-serif, sans-serif;
-  /* Per-category runtime vars */
-  --color-cat-deals:            oklch(0.64 0.10 184);
-  --color-cat-smartphones:      oklch(0.58 0.19 240);
-  --color-cat-laptops:          oklch(0.58 0.18 290);
-  --color-cat-tablets:          oklch(0.68 0.16 55);
-  --color-cat-consoles:         oklch(0.55 0.18 145);
-  --color-cat-watches:          oklch(0.62 0.17 15);
-  --color-cat-audio:            oklch(0.62 0.15 75);
-  --color-cat-home:             oklch(0.60 0.14 200);
-  --color-cat-deals-soft:       oklch(0.94 0.035 184);
-  --color-cat-smartphones-soft: oklch(0.95 0.05 240);
-  --color-cat-laptops-soft:     oklch(0.95 0.05 290);
-  --color-cat-tablets-soft:     oklch(0.96 0.06 55);
-  --color-cat-consoles-soft:    oklch(0.94 0.05 145);
-  --color-cat-watches-soft:     oklch(0.95 0.05 15);
-  --color-cat-audio-soft:       oklch(0.96 0.05 75);
-  --color-cat-home-soft:        oklch(0.94 0.04 200);
+  --font-heading-stack: var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  --font-body-stack:    var(--font-inter), ui-sans-serif, sans-serif;
+}
+:root:lang(ar) {
+  --font-heading-stack: var(--font-cairo), var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  --font-body-stack:    var(--font-plex-arabic), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 @layer base {
   * {
-    @apply border-iron outline-mint/50;
+    @apply border-border-subtle;
     box-sizing: border-box;
   }
   html {
-    @apply font-sans;
+    @apply font-body;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
   body {
-    @apply bg-obsidian text-ceramic;
+    @apply bg-bg-primary text-text-primary antialiased font-body selection:bg-accent-lime selection:text-text-on-lime;
     overflow-x: hidden;
   }
+  h1, h2 {
+    font-family: var(--font-heading-stack);
+  }
 
-  /* Keyboard focus ring.
-     Before this, exactly one :focus-visible rule existed in the whole stylesheet, so
-     tabbing through the site gave almost no visible indication of position — filter
-     chips, carousel dots and card buttons all showed nothing.
-     :focus-visible (not :focus) keeps mouse clicks from drawing a ring, which is why
-     the ring can be this prominent without looking noisy. Nothing here sets
-     `outline: none`, so this applies cleanly everywhere. */
+  /* Keyboard focus ring — ink. Every surface is light now (white, grey, lime), so
+     one colour reads everywhere. :focus-visible, not :focus, so mouse clicks draw
+     nothing. Nothing here sets `outline: none`. */
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-mint);
+    outline: 2px solid var(--color-text-primary);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -150,15 +209,9 @@
 /* ─────────────────────────────────────────────────────────────
    ARABIC TYPOGRAPHY
    غير مُدرَج في @layer عمداً — لازم يتغلّب على @layer base.
-   Inter لا يحتوي محارف عربية إطلاقاً، فبدون هذه القاعدة
-   كل حرف عربي يسقط على خط النظام الاحتياطي (مختلف على كل OS).
+   الخط العربي متّصل — التتبّع السالب يسحق مواضع الوصل بين الحروف.
+   !important لأن المكوّنات تمرّر letterSpacing عبر style={{}} inline.
 ───────────────────────────────────────────────────────────── */
-:lang(ar) {
-  font-family: var(--font-tajawal), var(--font-inter), sans-serif;
-}
-
-/* الخط العربي متّصل — التتبّع السالب يسحق مواضع الوصل بين الحروف.
-   !important لأن المكوّنات تمرّر letterSpacing عبر style={{}} inline. */
 :lang(ar) :is(h1, h2, h3, h4, .text-display, .text-display-lg, .text-display-xl) {
   letter-spacing: 0 !important;
   line-height: 1.32 !important;
@@ -166,21 +219,16 @@
 :lang(ar) :is(p, li) {
   line-height: 1.85;
 }
-
-/* ── Hero slider progress bar ── */
-@keyframes slide-progress {
-  from { width: 0%; }
-  to   { width: 100%; }
+/* Positive tracking (the mono tag, small labels) pulls Arabic letters apart at
+   their joins. Same reason as above, applied to the tracking utilities. */
+:lang(ar) :is(.tracking-wide, .tracking-wider, .tracking-widest) {
+  letter-spacing: 0;
 }
 
-/* ── Hero slider art-direction frame ──
-   The active slide's aspect ratio (per hero-slider.tsx, from HeroSlideOverride's
-   desktop_aspect_ratio/mobile_aspect_ratio) is set on this class via the
-   --hero-aspect-mobile/--hero-aspect-desktop custom properties. Mobile is the default;
-   desktop only takes over once the viewport is BOTH wide (768px+) AND landscape-ish
-   (13:10+) — a portrait tablet or an unfolded-but-narrow foldable stays on the mobile
-   crop past 768px width, since a 21:9 banner squeezed into a tall narrow column looks
-   worse than the square/portrait crop does. */
+/* A "full image" hero slide (components/home/hero-slider.tsx). The two ratios come
+   from the slide's Builder settings as custom properties. The desktop one applies only
+   on a wide AND landscape viewport, the same media query as the <source> that swaps in
+   the desktop image, so each image always gets its own shape. */
 .hero-slide-frame {
   aspect-ratio: var(--hero-aspect-mobile, 1 / 1);
 }
@@ -198,17 +246,20 @@
 
   /* ── Typography scale ── */
   .text-display {
+    font-family: var(--font-heading-stack);
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.08;
   }
   .text-display-xl {
-    font-weight: 900;
+    font-family: var(--font-heading-stack);
+    font-weight: 700;
     letter-spacing: -0.04em;
     line-height: 1.05;
   }
   .text-display-lg {
-    font-weight: 800;
+    font-family: var(--font-heading-stack);
+    font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.08;
   }

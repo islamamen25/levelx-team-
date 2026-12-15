@@ -34,12 +34,11 @@ const ReturnsChart = dynamic(() => import("@/components/admin/returns-chart").th
 const SalesChart   = dynamic(() => import("@/components/admin/sales-chart").then((m) => ({ default: m.SalesChart })),     { loading: ChartSkeleton, ssr: false });
 
 interface DashboardChartsProps {
-  locale:       string;
   periodLabels: Record<Period, string>;
   demoBadge:    string;
 }
 
-export function DashboardCharts({ locale, periodLabels, demoBadge }: DashboardChartsProps) {
+export function DashboardCharts({ periodLabels, demoBadge }: DashboardChartsProps) {
   const [activePeriod, setActivePeriod] = useState<Period>("12m");
   const periods: Period[] = ["7d", "30d", "90d", "12m"];
 

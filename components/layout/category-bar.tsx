@@ -1,80 +1,75 @@
 "use client";
 
-import { useState } from "react";
+import { createElement, useState } from "react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { resolveIcon } from "@/lib/category-presentation";
 import type { CategoryNode } from "@/lib/queries/categories";
-
-// The DB has no per-category artwork, so cards cycle through this palette
-// to keep the mega-menu visually close to the original hardcoded design.
-const SWATCHES = [
-  "linear-gradient(135deg,#c8f8f0 0%,#80e8d8 100%)",
-  "linear-gradient(135deg,#ffdde8 0%,#ffb3cc 100%)",
-  "linear-gradient(135deg,#e8d5ff 0%,#c4a0ff 100%)",
-  "linear-gradient(135deg,#fff0c0 0%,#ffd870 100%)",
-  "linear-gradient(135deg,#d5e8ff 0%,#a0c4ff 100%)",
-  "linear-gradient(135deg,#c8f7e8 0%,#78d4b0 100%)",
-  "linear-gradient(135deg,#ffe0e0 0%,#ffb0b0 100%)",
-  "linear-gradient(135deg,#e8e8f0 0%,#d0d0e0 100%)",
-];
-
-const ACCENTS = [
-  "var(--color-cat-smartphones)",
-  "var(--color-cat-laptops)",
-  "var(--color-cat-consoles)",
-  "var(--color-cat-tablets)",
-  "var(--color-cat-watches)",
-  "var(--color-cat-audio)",
-  "var(--color-cat-home)",
-];
 
 interface CategoryBarProps {
   locale: string;
   categories: CategoryNode[];
 }
 
+/**
+ * Desktop row 2 of the header: root category names as plain text on white, with a
+ * menu of subcategories on hover/focus.
+ *
+ * 2026-12-14, at the owner's request: the names sit on the white row itself — the grey
+ * pills are gone. A thin ink bar under a name marks the one you point at or are on.
+ *
+ * The menu is white too. When at least one subcategory of the hovered category has a
+ * photo (categories.image_url, uploaded at /dashboard/categories), its children show
+ * as picture cards; a child without a photo shows its icon in the same frame, so the
+ * row stays even. When none has a photo, the menu is a plain list of names.
+ *
+ * Height: the row is h-11.5 (46px). With the two 1px borders that brings the fixed
+ * header to exactly 104px (56 + 1 + 46 + 1) — the `pt-[6.5rem]` offset pages already use.
+ */
 export function CategoryBar({ locale, categories }: CategoryBarProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const pathname = usePathname();
   const isAr = locale === "ar";
 
   if (categories.length === 0) return null;
 
   const active = categories.find((c) => c.id === activeId) ?? null;
-  const activeIndex = active ? categories.findIndex((c) => c.id === active.id) : 0;
-  const activeAccent = ACCENTS[activeIndex % ACCENTS.length];
+  const isCurrent = (slug: string) => pathname.endsWith(`/category/${slug}`);
+  const withPhotos = !!active?.children.some((c) => c.image);
 
   return (
     <div
-      className="relative border-b border-[var(--color-iron)] bg-white"
+      className="relative border-b border-border-subtle bg-bg-primary"
       onMouseLeave={() => setActiveId(null)}
     >
-      {/* Tab bar — root categories straight from the DB */}
       <div className="container-px mx-auto">
         <ul
-          className="flex items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex h-11.5 items-stretch gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="list"
         >
-          {categories.map((cat, i) => {
-            const isActive = activeId === cat.id;
-            const accent = ACCENTS[i % ACCENTS.length];
+          {categories.map((cat) => {
+            const current = isCurrent(cat.slug);
+            const marked = current || activeId === cat.id;
             return (
-              <li key={cat.id}>
+              <li key={cat.id} className="flex flex-shrink-0">
                 <Link
                   href={`/category/${cat.slug}` as never}
                   locale={locale as "en" | "ar"}
-                  className="relative flex h-11 items-center gap-1.5 whitespace-nowrap px-4 text-sm font-medium text-ceramic transition-colors hover:text-ceramic focus:outline-none"
-                  style={isActive ? { color: accent } : undefined}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "relative inline-flex items-center whitespace-nowrap text-sm text-text-primary transition-colors",
+                    current ? "font-bold" : "font-medium",
+                    // The marker bar sits on the row's bottom border.
+                    "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-text-primary after:transition-opacity",
+                    marked ? "after:opacity-100" : "after:opacity-0",
+                  )}
                   onMouseEnter={() => setActiveId(cat.id)}
                   onFocus={() => setActiveId(cat.id)}
                   onClick={() => setActiveId(null)}
                 >
                   {cat.name}
-                  {isActive && (
-                    <span
-                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full"
-                      style={{ backgroundColor: accent }}
-                    />
-                  )}
                 </Link>
               </li>
             );
@@ -82,97 +77,81 @@ export function CategoryBar({ locale, categories }: CategoryBarProps) {
         </ul>
       </div>
 
-      {/* Mega dropdown — only when the hovered category actually has children */}
+      {/* Menu — only when the hovered category actually has children */}
       {active && active.children.length > 0 && (
         <div
-          className="absolute inset-x-0 top-full z-50 border-b border-[var(--color-iron)] bg-white shadow-xl"
+          className="absolute inset-x-0 top-full z-50 border-b border-border-subtle bg-bg-primary shadow-[0_24px_48px_-24px_rgb(17_19_21/0.18)]"
           onMouseEnter={() => setActiveId(active.id)}
         >
           <div className="container-px mx-auto py-6">
-            <div className="grid grid-cols-[200px_1fr] gap-8">
-              {/* Left: static promo */}
-              <div className="rounded-2xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] p-5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate">
-                  {isAr ? "ما يجب معرفته" : "Good to know"}
-                </p>
-                <div className="mt-3 flex items-start gap-3">
-                  <div
-                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[var(--color-iron)] bg-white text-xl"
-                    aria-hidden
-                  >
-                    🔄
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-ceramic">
-                      {isAr ? "استبدال الجهاز" : "Trade-in"}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate">
-                      {isAr
-                        ? "احصل على قيمة مقابل جهازك القديم"
-                        : "Get value back for your old device"}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/trade-in"
-                  locale={locale as "en" | "ar"}
-                  className="mt-4 inline-flex items-center gap-1 text-sm font-semibold"
-                  style={{ color: activeAccent }}
-                  onClick={() => setActiveId(null)}
-                >
-                  {isAr ? "ابدأ الاستبدال" : "Start trade-in"}
-                  <ArrowRight
-                    className={isAr ? "h-3.5 w-3.5 rotate-180" : "h-3.5 w-3.5"}
-                    strokeWidth={2}
-                  />
-                </Link>
-              </div>
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+              <p className="font-heading text-lg font-bold text-text-primary">{active.name}</p>
+              <Link
+                href={`/category/${active.slug}` as never}
+                locale={locale as "en" | "ar"}
+                className="text-sm font-semibold text-text-primary underline underline-offset-4 hover:no-underline"
+                onClick={() => setActiveId(null)}
+              >
+                {isAr ? "عرض الكل" : "See all"}
+              </Link>
+            </div>
 
-              {/* Right: subcategories from the DB */}
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate">
-                    {isAr ? "الفئات" : "Categories"}
-                  </p>
-                  <Link
-                    href={`/category/${active.slug}` as never}
-                    locale={locale as "en" | "ar"}
-                    className="text-sm font-semibold text-ceramic underline-offset-2 hover:underline"
-                    onClick={() => setActiveId(null)}
-                  >
-                    {isAr ? "عرض الكل" : "See all"}
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-                  {active.children.map((sub, i) => (
+            {withPhotos ? (
+              <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6" role="list">
+                {active.children.map((sub) => (
+                  <li key={sub.id}>
                     <Link
-                      key={sub.id}
                       href={`/category/${sub.slug}` as never}
                       locale={locale as "en" | "ar"}
                       onClick={() => setActiveId(null)}
                       className="group flex flex-col gap-2"
                     >
-                      <div
-                        className="aspect-[4/3] overflow-hidden rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.03]"
-                        style={{ background: SWATCHES[i % SWATCHES.length] }}
+                      <span className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-bg-primary transition-colors group-hover:border-text-primary">
+                        {sub.image ? (
+                          <Image
+                            src={sub.image}
+                            alt=""
+                            fill
+                            sizes="(max-width: 1024px) 22vw, 14vw"
+                            className="object-contain p-3"
+                          />
+                        ) : (
+                          // createElement, not <Icon />: resolveIcon returns a stable
+                          // component from a static map, but the linter can't know that.
+                          createElement(resolveIcon(sub.icon), {
+                            className: "h-8 w-8 text-text-secondary",
+                            strokeWidth: 1.5,
+                            "aria-hidden": true,
+                          })
+                        )}
+                      </span>
+                      <span
+                        dir="auto"
+                        className="text-sm font-semibold text-text-primary underline-offset-4 group-hover:underline"
                       >
-                        <span
-                          className="select-none font-black text-white/70"
-                          style={{ fontSize: "clamp(1.5rem, 3vw, 2.25rem)", lineHeight: 1 }}
-                          aria-hidden
-                        >
-                          {sub.name.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <span className="text-sm font-semibold text-ceramic transition-colors group-hover:text-[var(--color-mint)]">
                         {sub.name}
                       </span>
                     </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3 lg:grid-cols-5" role="list">
+                {active.children.map((sub) => (
+                  <li key={sub.id}>
+                    <Link
+                      href={`/category/${sub.slug}` as never}
+                      locale={locale as "en" | "ar"}
+                      onClick={() => setActiveId(null)}
+                      dir="auto"
+                      className="block py-2 text-sm font-medium text-text-primary underline-offset-4 hover:underline"
+                    >
+                      {sub.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}

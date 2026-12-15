@@ -33,9 +33,9 @@ const ChatPanel = dynamic(
       // Thin loading state shown during the ~100ms dynamic import
       <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-[min(500px,calc(100dvh-6rem))] w-[min(380px,calc(100vw-2rem))] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--color-iron)] bg-white shadow-[0_24px_60px_-20px_oklch(0_0_0/0.15)]">
         <div className="flex items-center gap-1">
-          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "0ms" }} />
-          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "150ms" }} />
-          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-mint)]" style={{ animationDelay: "300ms" }} />
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "0ms" }} />
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "150ms" }} />
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "300ms" }} />
         </div>
       </div>
     ),
@@ -70,7 +70,9 @@ export function ChatWidget() {
           // worse, moving a 35px corner overlap into a 48px overlap across the middle
           // of a tile. The corner covers the least meaningful part of the content.
           // The safe-area inset keeps it clear of the iOS home indicator.
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-mint)] text-white shadow-[0_8px_24px_-6px_oklch(0.64_0.10_184/0.4)] transition-transform hover:scale-105 active:scale-95 md:h-14 md:w-14"
+          // Graphite with a white icon, Steel on hover; a neutral Graphite shadow (brand
+          // rule: no coloured shadows).
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-brand-graphite text-text-inverse shadow-[0_8px_24px_-6px_rgb(18_20_22/0.25)] transition-[transform,background-color] hover:scale-105 hover:bg-brand-steel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2 active:scale-95 md:h-14 md:w-14"
           aria-label={t("title")}
         >
           <MessageCircle className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2} />

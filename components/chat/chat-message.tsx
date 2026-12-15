@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Star } from "lucide-react";
 import { formatEGP } from "@/lib/format";
 import type { UIMessage } from "ai";
+import { BidiName } from "@/components/ui/bidi-name";
 
 
 interface ProductResult {
@@ -24,7 +25,7 @@ export function ChatMessage({ message, locale }: { message: UIMessage; locale: s
         className={[
           "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
           isUser
-            ? "bg-[var(--color-mint)] text-white"
+            ? "bg-[var(--color-action)] text-white"
             : "bg-[var(--color-obsidian)] text-[var(--color-ceramic)]",
         ].join(" ")}
       >
@@ -48,18 +49,18 @@ export function ChatMessage({ message, locale }: { message: UIMessage; locale: s
                       key={p.slug}
                       href={`/products/${p.slug}`}
                       locale={locale as "en" | "ar"}
-                      className="flex items-center gap-3 rounded-xl border border-[var(--color-iron)] bg-white p-2.5 transition-colors hover:border-[var(--color-mint)]"
+                      className="flex items-center gap-3 rounded-xl border border-[var(--color-iron)] bg-white p-2.5 transition-colors hover:border-[var(--color-action)]"
                     >
                       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-obsidian)] text-lg">
                         📱
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="truncate text-xs font-semibold text-[var(--color-ceramic)]">{p.name}</p>
+                        <p dir="auto" className="truncate text-xs font-semibold text-[var(--color-ceramic)]"><BidiName text={p.name} /></p>
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-[var(--color-ceramic)]">{formatEGP(p.price, locale)}</span>
                           <span className="text-[10px] text-[var(--color-slate)] line-through">{formatEGP(p.originalPrice, locale)}</span>
                           <span className="flex items-center gap-0.5 text-[10px] text-[var(--color-slate)]">
-                            <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" strokeWidth={0} />
+                            <Star className="h-2.5 w-2.5 fill-text-primary text-text-primary" strokeWidth={0} />
                             {p.rating}
                           </span>
                         </div>

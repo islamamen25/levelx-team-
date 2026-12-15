@@ -4,11 +4,14 @@ import { getTranslations } from "next-intl/server";
 import { getProductBySlug, generateStaticProductParams } from "@/lib/queries/products";
 import { Gallery } from "@/components/pdp/gallery";
 import { ProductPanel } from "@/components/pdp/product-panel";
+import { pickDiscountBadge } from "@/components/ui/discount-badge";
 import { Overview } from "@/components/pdp/overview";
 import { ProductImagery } from "@/components/pdp/product-imagery";
 import { SpecsAccordion } from "@/components/pdp/specs-accordion";
 import { SmartAddons } from "@/components/pdp/smart-addons";
 import { routing } from "@/i18n/routing";
+import { getStoreConfig } from "@/lib/store-config";
+import { warrantyFromMonths } from "@/lib/warranty";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -28,11 +31,13 @@ export async function generateMetadata({ params }: Props) {
   const data = await getProductBySlug(slug, locale);
   if (!data) return {};
   const { product } = data;
+  // No warranty claim for a product set to "no warranty".
+  const warrantyBit = data.warranty === "none" ? "" : " A warranty on every device,";
   return {
     title: `${product.name} — LevelX`,
     description: product.description
       ? product.description.slice(0, 155)
-      : `Buy ${product.name} at LevelX. 1-year warranty, 30-day returns, fast delivery.`,
+      : `Buy ${product.name} at LevelX.${warrantyBit} 14-day returns, fast delivery.`,
   };
 }
 
@@ -41,8 +46,16 @@ export default async function ProductPage({ params }: Props) {
   const data = await getProductBySlug(slug, locale);
   if (!data) notFound();
 
-  const t = await getTranslations({ locale, namespace: "product" });
+  const [t, { layout, warrantyMonths }] = await Promise.all([
+    getTranslations({ locale, namespace: "product" }),
+    getStoreConfig(),
+  ]);
   const { product, variants } = data;
+  // "Bestseller" only when an admin pinned this product to the home page's
+  // Bestsellers section — the same list that section already presents under that
+  // name, so the badge never claims more than the storefront does.
+  const isBestseller =
+    layout.find((s) => s.id === "bestsellers")?.product_ids?.includes(product.id) ?? false;
   const images = (product.images as string[]) ?? [];
   const specs  = (product.specs as Record<string, string>) ?? {};
   const description = product.description?.trim() ?? "";
@@ -53,12 +66,19 @@ export default async function ProductPage({ params }: Props) {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_460px] lg:gap-12">
           {/* Gallery */}
           <div>
-            <Gallery images={images} productName={product.name} />
+            <Gallery
+              images={images}
+              productName={product.name}
+              badge={isBestseller ? t("bestseller") : undefined}
+              // Per product: the first variant whose "Discount badge" field is filled.
+              // Almost every product has one variant; see components/ui/discount-badge.tsx.
+              discountBadge={pickDiscountBadge(variants)}
+            />
           </div>
 
           {/* Buy box */}
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <ProductPanel product={product} variants={variants} locale={locale} />
+            <ProductPanel product={product} variants={variants} locale={locale} warranty={data.warranty ?? warrantyFromMonths(warrantyMonths)} />
           </div>
         </div>
 

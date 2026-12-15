@@ -53,6 +53,12 @@
     "signedInAs": "مسجّل الدخول باسم {email}",
     "signOut": "تسجيل الخروج"
   },
+  "hero": {
+    "tag": "الدفع عند الاستلام في جميع أنحاء مصر",
+    "title": "أجهزة أصلية تصلك حتى باب بيتك.",
+    "subtitle": "شواحن وباور بانك وكابلات وأكثر من ماركات تعرفها، مع ضمان على كل جهاز.",
+    "cta": "تسوق الآن"
+  },
   "home": {
     "categoriesTitle": "تسوّق حسب الفئة",
     "categoriesSub": "ابحث عن الجهاز المناسب لك.",
@@ -66,13 +72,17 @@
     },
     "trustTitle": "وعد ليفيل إكس",
     "trust": {
-      "warranty": "ضمان سنة كاملة",
-      "warrantySub": "مضمّن مع كل جهاز",
-      "returns": "إرجاع خلال 30 يوماً",
-      "returnsSub": "استرداد بلا تعقيدات",
+      "warranty": "ضمان على كل جهاز",
+      "warrantySub": "مدة الضمان مكتوبة في صفحة كل منتج",
+      "returns": "إرجاع خلال 14 يوم",
+      "returnsSub": "30 يوم للمنتجات اللي فيها عيب",
       "delivery": "شحن مجاني",
       "deliverySub": "على جميع الطلبات"
-    }
+    },
+    "featuredBadge": "مميّز",
+    "allCategories": "كل الفئات",
+    "allCategoriesSub": "تصفّح الكتالوج كاملاً",
+    "tileShopNow": "تسوّق الآن"
   },
   "featured": {
     "label": "اختيارات الفريق",
@@ -89,7 +99,7 @@
     "relatedProducts": "قد يعجبك أيضاً",
     "reviews": "تقييم",
     "condition": "اختر الحالة",
-    "conditionHelp": "جميع الحالات تشمل ضمان سنة كاملة.",
+    "conditionHelp": "كل جهاز عليه ضمان.",
     "savings": "توفّر",
     "inStock": "متوفر",
     "outOfStock": "غير متوفر",
@@ -99,15 +109,19 @@
     "quantity": "الكمية",
     "shipping": "شحن قياسي مجاني",
     "trust": {
-      "warranty": "ضمان سنة كاملة مضمّن",
-      "warrantySub": "إصلاح أو استبدال أو استرداد",
-      "returns": "إرجاع مجاني خلال 30 يوماً",
-      "returnsSub": "غيّر رأيك بكل بساطة",
+      "warranty": "ضمان على كل جهاز",
+      "warrantySub": "مدة الضمان مكتوبة في صفحة كل منتج",
+      "warrantyYears": "ضمان {count, plural, one {سنة} two {سنتين} few {# سنوات} other {# سنة}}",
+      "warrantyMonths": "ضمان {count, plural, one {شهر} two {شهرين} few {# شهور} other {# شهر}}",
+      "warrantyThisSub": "على المنتج ده",
+      "returns": "إرجاع خلال 14 يوم",
+      "returnsSub": "30 يوم للمنتجات اللي فيها عيب",
       "delivery": "شحن قياسي مجاني",
       "deliverySub": "يُشحن خلال 1–2 يوم عمل"
     },
     "smartAddons": "إضافات ذكية",
-    "smartAddonsSub": "يُشترى معاً عادةً"
+    "smartAddonsSub": "يُشترى معاً عادةً",
+    "bestseller": "الأكثر مبيعاً"
   },
   "condition": {
     "fair": "مقبولة",
@@ -121,12 +135,15 @@
   },
   "plp": {
     "title": "إلكترونيات وإكسسوارات",
-    "subtitle": "كل منتج مدعوم بضمان سنة كاملة و30 يوماً للإرجاع.",
-    "resultsCount": "{count} منتج",
+    "subtitle": "كل منتج عليه ضمان وإرجاع خلال 14 يوم.",
+    "resultsCount": "{count, plural, one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
     "filters": "فلاتر",
     "clearFilters": "مسح الكل",
     "filterCategory": "الفئة",
     "filterCondition": "الحالة",
+    "filterStatus": "التوفر والعروض",
+    "filterInStock": "متوفر",
+    "filterOnSale": "عليه خصم",
     "filterBrand": "العلامة التجارية",
     "filterPrice": "نطاق السعر",
     "filterPriceMin": "الأدنى",
@@ -137,7 +154,19 @@
     "sortPriceAsc": "السعر: من الأقل",
     "sortPriceDesc": "السعر: من الأعلى",
     "flashDeal": "عرض فلاش",
-    "save": "وفّر {amount}"
+    "save": "وفّر {amount}",
+    "pagination": "الصفحات",
+    "pagePrev": "السابق",
+    "pageNext": "التالي",
+    "pageN": "صفحة {n}"
+  },
+  "category": {
+    "home": "الرئيسية",
+    "breadcrumb": "مسار التنقل",
+    "count": "{count, plural, one {منتج واحد} two {منتجان} few {{count} منتجات} many {{count} منتجًا} other {{count} منتج}}",
+    "empty": "لا توجد منتجات في {name} حاليًا.",
+    "emptyHint": "نضيف منتجات جديدة باستمرار، فتابعنا قريبًا.",
+    "metaDescription": "تصفّح كل منتجات {name} في ليفيل إكس."
   },
   "checkout": {
     "title": "إتمام الطلب",
@@ -182,7 +211,7 @@
     "errorValidation": "راجع بياناتك — فيه خانات محتاجة تظبيط قبل ما نسجّل الطلب.",
     "trustNoPrepay": "من غير دفع مقدم",
     "trustInspect": "عاين قبل ما تدفع",
-    "trustReturns": "إرجاع خلال 30 يوم"
+    "trustReturns": "إرجاع خلال 14 يوم"
   },
   "dashboard": {
     "title": "لوحة المؤشرات التنفيذية",

@@ -31,7 +31,7 @@ export function BestsellersCarousel({ products, locale }: BestsellersCarouselPro
   }
 
   return (
-    <section className="bg-[#F5F5F7] py-14 md:py-18" aria-labelledby="bestsellers-title">
+    <section className="bg-bg-panel py-14 md:py-18" aria-labelledby="bestsellers-title">
       <div className="container-px mx-auto">
         <h2
           id="bestsellers-title"

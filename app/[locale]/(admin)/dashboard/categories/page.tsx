@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { createElement, useState, useEffect } from "react";
 import {
   FolderTree, Plus, Pencil, Trash2, Eye, EyeOff,
-  ChevronRight, Loader2, X, Check,
+  ChevronRight, Loader2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ImageField } from "@/components/admin/section-content-editor";
 import {
   CATEGORY_ICON_NAMES,
-  CATEGORY_COLOR_KEYS,
   resolveIcon,
 } from "@/lib/category-presentation";
 
@@ -27,6 +27,7 @@ interface CategoryRow {
   icon:          string | null;
   color_key:     string | null;
   display_name:  string | null;
+  image_url:     string | null;
 }
 
 interface FormState {
@@ -39,12 +40,18 @@ interface FormState {
   icon:          string;
   color_key:     string;
   display_name:  string;
+  image_url:     string;
 }
 
 const empty = (): FormState => ({
   name: "", slug: "", parent_id: "", is_visible: true,
-  in_carousel: true, sort_order: 0, icon: "", color_key: "", display_name: "",
+  in_carousel: true, sort_order: 0, icon: "", color_key: "", display_name: "", image_url: "",
 });
+
+async function loadCategories(): Promise<CategoryRow[]> {
+  const res = await fetch("/api/admin/categories");
+  return res.json();
+}
 
 function toSlug(s: string) {
   return s.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
@@ -60,18 +67,21 @@ export default function CategoriesAdminPage() {
   const [saving,    setSaving]    = useState(false);
   const [deleteId,  setDeleteId]  = useState<string | null>(null);
   const [error,     setError]     = useState<string | null>(null);
-  const [,         startT]        = useTransition();
 
   // ── Fetch ────────────────────────────────────────────────────────────────
-  const fetchCats = async () => {
-    setLoading(true);
-    const res = await fetch("/api/admin/categories");
-    const data: CategoryRow[] = await res.json();
-    setCats(data);
-    setLoading(false);
-  };
+  // `loading` starts true and only covers the first load. A refetch after an edit
+  // updates the list in place rather than swapping it for a spinner.
+  const fetchCats = async () => setCats(await loadCategories());
 
-  useEffect(() => { fetchCats(); }, []);
+  useEffect(() => {
+    let ignore = false; // a late response must not land after unmount
+    loadCategories().then((data) => {
+      if (ignore) return;
+      setCats(data);
+      setLoading(false);
+    });
+    return () => { ignore = true; };
+  }, []);
 
   // ── Open Add / Edit ───────────────────────────────────────────────────────
   const openAdd = () => {
@@ -93,6 +103,7 @@ export default function CategoriesAdminPage() {
       icon:         cat.icon ?? "",
       color_key:    cat.color_key ?? "",
       display_name: cat.display_name ?? "",
+      image_url:    cat.image_url ?? "",
     });
     setError(null);
     setOpen(true);
@@ -124,6 +135,7 @@ export default function CategoriesAdminPage() {
       icon:         form.icon || null,
       color_key:    form.color_key || null,
       display_name: form.display_name || null,
+      image_url:    form.image_url || null,
     };
 
     const url    = editId ? `/api/admin/categories?id=${editId}` : "/api/admin/categories";
@@ -167,7 +179,7 @@ export default function CategoriesAdminPage() {
         {/* Header */}
         <div className="mb-8 flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-mint)] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-action)] mb-1">
               Admin
             </p>
             <h1 className="text-[var(--color-ceramic)]"
@@ -211,7 +223,7 @@ export default function CategoriesAdminPage() {
 
                 {/* Root row */}
                 <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-[var(--color-obsidian)]/40 transition-colors group">
-                  <FolderTree className="h-4 w-4 text-[var(--color-mint)] shrink-0" />
+                  <FolderTree className="h-4 w-4 text-[var(--color-action)] shrink-0" />
                   <div className="flex-1 min-w-0">
                     <span className={`text-sm font-bold ${root.is_visible ? "text-[var(--color-ceramic)]" : "text-[var(--color-iron)] line-through"}`}>
                       {root.name}
@@ -239,7 +251,7 @@ export default function CategoriesAdminPage() {
                 </div>
 
                 {/* Children rows */}
-                {children(root.id).map((child, ci) => (
+                {children(root.id).map((child) => (
                   <div key={child.id}>
                     <div className="border-t border-gray-50" />
                     <div className="flex items-center gap-3 pl-12 pr-5 py-3 hover:bg-[var(--color-obsidian)]/30 transition-colors group">
@@ -276,7 +288,7 @@ export default function CategoriesAdminPage() {
 
       {/* ── Add / Edit Dialog ── */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
+        <DialogContent showCloseButton={false} className="max-w-md rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
           <form onSubmit={handleSave}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
@@ -322,7 +334,7 @@ export default function CategoriesAdminPage() {
                 <select
                   value={form.parent_id}
                   onChange={(e) => setForm((f) => ({ ...f, parent_id: e.target.value }))}
-                  className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-mint)]"
+                  className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-action)]"
                 >
                   <option value="">— Root category —</option>
                   {cats.filter((c) => !c.parent_id && c.id !== editId).map((c) => (
@@ -334,7 +346,7 @@ export default function CategoriesAdminPage() {
               <label className="flex items-center gap-3 cursor-pointer">
                 <div
                   onClick={() => setForm((f) => ({ ...f, is_visible: !f.is_visible }))}
-                  className={`relative h-5 w-9 rounded-full transition-colors ${form.is_visible ? "bg-[var(--color-mint)]" : "bg-gray-200"}`}
+                  className={`relative h-5 w-9 rounded-full transition-colors ${form.is_visible ? "bg-[var(--color-action)]" : "bg-gray-200"}`}
                 >
                   <div className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${form.is_visible ? "translate-x-4" : "translate-x-0.5"}`} />
                 </div>
@@ -350,7 +362,7 @@ export default function CategoriesAdminPage() {
                 <label className="flex items-center gap-3 cursor-pointer">
                   <div
                     onClick={() => setForm((f) => ({ ...f, in_carousel: !f.in_carousel }))}
-                    className={`relative h-5 w-9 rounded-full transition-colors ${form.in_carousel ? "bg-[var(--color-mint)]" : "bg-gray-200"}`}
+                    className={`relative h-5 w-9 rounded-full transition-colors ${form.in_carousel ? "bg-[var(--color-action)]" : "bg-gray-200"}`}
                   >
                     <div className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${form.in_carousel ? "translate-x-4" : "translate-x-0.5"}`} />
                   </div>
@@ -384,7 +396,7 @@ export default function CategoriesAdminPage() {
                     <select
                       value={form.icon}
                       onChange={(e) => setForm((f) => ({ ...f, icon: e.target.value }))}
-                      className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-mint)]"
+                      className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-action)]"
                     >
                       <option value="">— Default —</option>
                       {CATEGORY_ICON_NAMES.map((n) => (
@@ -393,39 +405,39 @@ export default function CategoriesAdminPage() {
                     </select>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-[var(--color-ceramic)]">Colour</Label>
-                    <select
-                      value={form.color_key}
-                      onChange={(e) => setForm((f) => ({ ...f, color_key: e.target.value }))}
-                      className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:outline-none focus:ring-1 focus:ring-[var(--color-mint)]"
-                    >
-                      <option value="">— Auto —</option>
-                      {CATEGORY_COLOR_KEYS.map((k) => (
-                        <option key={k} value={k}>{k}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {/* No colour field: per-category colours were removed 2026-12-14
+                      (categories are neutral). The saved color_key is kept as-is. */}
+                </div>
+
+                {/* Photo for the header's category menu. Only subcategories show
+                    one there; a root category's photo is kept but not shown. */}
+                <div className="space-y-1">
+                  <ImageField
+                    label="Menu photo (optional)"
+                    value={form.image_url}
+                    onChange={(url) => setForm((f) => ({ ...f, image_url: url }))}
+                    slugHint="category-menu"
+                  />
+                  <p className="text-[10px] text-[var(--color-iron)]">
+                    {form.parent_id
+                      ? "Shown beside this name when a shopper hovers its parent in the header. Without a photo the icon is shown."
+                      : "The header menu shows photos of subcategories. Add photos to this category's children to see them there."}
+                  </p>
                 </div>
 
                 {/* Live preview of the tile */}
                 <div className="flex items-center gap-3 pt-1">
                   <span className="text-[10px] uppercase tracking-wider text-[var(--color-iron)]">Preview</span>
                   {(() => {
+                    // createElement, not <Icon />: resolveIcon returns a stable component
+                    // from a static map, but the linter can't know that from a call.
                     const Icon = resolveIcon(form.icon || null);
-                    const ck   = form.color_key || "smartphones";
                     return (
-                      <div
-                        className="flex items-center gap-2 rounded-xl px-3 py-2"
-                        style={{ backgroundColor: `var(--color-cat-${ck}-soft)` }}
-                      >
-                        <span
-                          className="flex h-8 w-8 items-center justify-center rounded-lg"
-                          style={{ backgroundColor: `var(--color-cat-${ck})`, color: "white" }}
-                        >
-                          <Icon className="h-4 w-4" strokeWidth={1.5} />
+                      <div className="flex items-center gap-2 rounded-xl bg-bg-card px-3 py-2 text-text-primary">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-bg-primary">
+                          {createElement(Icon, { className: "h-4 w-4", strokeWidth: 1.5 })}
                         </span>
-                        <span className="text-xs font-bold" style={{ color: `var(--color-cat-${ck})` }}>
+                        <span className="text-xs font-bold">
                           {form.display_name || form.name || "Category"}
                         </span>
                       </div>

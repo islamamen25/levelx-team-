@@ -49,11 +49,11 @@ export function DeliveryEditor({ value, onChange }: DeliveryEditorProps) {
                 className={[
                   "flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-4 text-center transition-all",
                   active
-                    ? "border-[var(--color-mint)] bg-[var(--color-mint-soft)]"
-                    : "border-gray-200 bg-white hover:border-[var(--color-mint)]/50",
+                    ? "border-[var(--color-action)] bg-[var(--color-action-soft)]"
+                    : "border-gray-200 bg-white hover:border-[var(--color-action)]/50",
                 ].join(" ")}
               >
-                <Icon className="h-5 w-5 text-[var(--color-mint)]" strokeWidth={2} />
+                <Icon className="h-5 w-5 text-[var(--color-action)]" strokeWidth={2} />
                 <span className="text-xs font-bold text-[var(--color-ceramic)]">{ar ? arLabel : en}</span>
               </button>
             );
@@ -139,7 +139,7 @@ export function DeliveryEditor({ value, onChange }: DeliveryEditorProps) {
                     next[i] = { ...next[i], name: e.target.value };
                     set({ governorates: next });
                   }}
-                  className="h-9 flex-1 rounded-lg border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-mint)] focus:outline-none"
+                  className="h-9 flex-1 rounded-lg border border-gray-200 bg-white px-3 text-sm text-[var(--color-ceramic)] focus:border-[var(--color-action)] focus:outline-none"
                 >
                   {EGYPT_GOVERNORATES.map((g) => (
                     <option key={g.value} value={g.value} disabled={usedGovs.has(g.value) && g.value !== row.name}>

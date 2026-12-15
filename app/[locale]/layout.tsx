@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Inter, Tajawal } from "next/font/google";
+import { Space_Grotesk, Inter, JetBrains_Mono, Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -13,17 +13,45 @@ import { getStoreConfig, buildThemeCSS } from "@/lib/store-config";
 import { getCategoryTree } from "@/lib/queries/categories";
 import "../globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+/* Five faces, wired into the type tokens in app/globals.css:
+     font-heading → Space Grotesk (en) / Cairo (ar)
+     font-body    → Inter (en) / IBM Plex Sans Arabic (ar)
+     font-mono    → JetBrains Mono (Latin technical labels, spec pills)
+   The variable names are deliberately NOT --font-heading/--font-body: those are the
+   Tailwind theme keys, and reusing them here would make the theme reference itself. */
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
   display: "swap",
 });
 
-const tajawal = Tajawal({
-  variable: "--font-tajawal",
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: "swap",
+  // Only small labels use it; not worth a preload on every page.
+  preload: false,
+});
+
+/* Arabic faces. globals.css puts them first in the stacks on /ar pages only. A single
+   mixed Latin+Arabic stack can't work with next/font; the note above the type tokens
+   in globals.css explains why. */
+const cairo = Cairo({
+  variable: "--font-cairo",
   subsets: ["arabic"],
-  weight: ["300", "400", "500", "700"],
+  display: "swap",
+});
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -34,7 +62,7 @@ export function generateStaticParams() {
 export const metadata: Metadata = {
   title: "LevelX — Premium Electronics & Accessories",
   description:
-    "Smartphones, laptops, accessories and more. 1-year warranty, 30-day returns, free delivery.",
+    "Smartphones, laptops, accessories and more. A warranty on every device, 14-day returns, free delivery.",
 };
 
 type Props = {
@@ -59,27 +87,30 @@ export default async function LocaleLayout({ children, params }: Props) {
   ]);
 
   const dir      = locale === "ar" ? "rtl" : "ltr";
-  const isArabic = locale === "ar";
   const themeCSS = buildThemeCSS(storeConfig.theme);
+  const fontVars = [
+    spaceGrotesk.variable,
+    inter.variable,
+    jetbrainsMono.variable,
+    cairo.variable,
+    plexArabic.variable,
+  ].join(" ");
 
   return (
     <html
       lang={locale}
       dir={dir}
-      className={`${inter.variable} ${tajawal.variable} h-full antialiased`}
+      className={`${fontVars} h-full antialiased`}
       data-locale={locale}
     >
       <head>
-        {/* ── Dynamic brand theme injected from Storefront Builder ── */}
+        {/* ── Builder theme vars (--brand-*). They no longer override the design
+            tokens — see buildThemeCSS(). ── */}
         <style dangerouslySetInnerHTML={{ __html: themeCSS }} />
       </head>
-      {/* Tailwind v4: `font-[…]` وحده غامض بين font-family و font-weight
-          فلا يُصرَّف إلى أي CSS. لازم type hint صريح `family-name:`. */}
-      <body
-        className={`min-h-full flex flex-col bg-obsidian text-ceramic overflow-x-hidden ${
-          isArabic ? "font-[family-name:var(--font-tajawal)]" : ""
-        }`}
-      >
+      {/* Arabic needs no font override here: the font-body / font-heading stacks
+          fall through to IBM Plex Sans Arabic / Cairo per glyph (globals.css). */}
+      <body className="min-h-full flex flex-col bg-bg-primary text-text-primary font-body overflow-x-hidden">
         <NextIntlClientProvider messages={messages}>
           <SmoothScroll>
             {/* Navbar reads useSearchParams() (to preserve query params like

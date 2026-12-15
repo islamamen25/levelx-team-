@@ -6,13 +6,13 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { RETURNS_DATA } from "@/lib/mock-dashboard";
 
 const chartConfig: ChartConfig = {
-  returnRate: { label: "Return Rate %", color: "#f59e0b" },
+  returnRate: { label: "Return Rate %", color: "var(--color-status-warning)" },
 };
 
 function getBarColor(rate: number) {
-  if (rate >= 5) return "#ef4444";
-  if (rate >= 4) return "#f59e0b";
-  return "#00A699";
+  if (rate >= 5) return "var(--color-status-danger)";
+  if (rate >= 4) return "var(--color-status-warning)";
+  return "var(--color-status-success)";
 }
 
 export function ReturnsChart() {
@@ -24,12 +24,12 @@ export function ReturnsChart() {
       <div dir="ltr">
         <ChartContainer config={chartConfig} className="h-[260px] w-full">
           <BarChart data={RETURNS_DATA} layout="vertical" margin={{ top: 5, right: 20, left: 80, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" horizontal={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" horizontal={false} />
             <XAxis
               type="number"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#6E6E73" }}
+              tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
               tickFormatter={(v) => `${v}%`}
             />
             <YAxis
@@ -37,7 +37,7 @@ export function ReturnsChart() {
               type="category"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 10, fill: "#6E6E73" }}
+              tick={{ fontSize: 10, fill: "var(--color-text-muted)" }}
               width={75}
             />
             <ChartTooltip content={<ChartTooltipContent />} />

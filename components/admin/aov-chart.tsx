@@ -6,7 +6,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { MONTHLY_DATA } from "@/lib/mock-dashboard";
 
 const chartConfig: ChartConfig = {
-  aov: { label: "AOV", color: "#00A699" },
+  aov: { label: "AOV", color: "var(--color-action)" },
 };
 
 export function AovChart() {
@@ -18,16 +18,16 @@ export function AovChart() {
       <div dir="ltr">
         <ChartContainer config={chartConfig} className="h-[260px] w-full">
           <BarChart data={MONTHLY_DATA} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#6E6E73" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" vertical={false} />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 11, fill: "#6E6E73" }}
+              tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
               tickFormatter={(v) => `${v} EGP`}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="aov" fill="#00A699" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="aov" fill="var(--color-action)" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ChartContainer>
       </div>

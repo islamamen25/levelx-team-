@@ -77,6 +77,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           icon: string | null
+          image_url: string | null
           id: string
           in_carousel: boolean
           is_visible: boolean
@@ -91,6 +92,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           icon?: string | null
+          image_url?: string | null
           id?: string
           in_carousel?: boolean
           is_visible?: boolean
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           icon?: string | null
+          image_url?: string | null
           id?: string
           in_carousel?: boolean
           is_visible?: boolean
@@ -407,6 +410,8 @@ export type Database = {
           slug: string | null
           specs: Json
           updated_at: string
+          /** migration 0011 — absent until it is applied */
+          warranty_months?: number | null
         }
         Insert: {
           ai_metadata?: Json
@@ -422,6 +427,7 @@ export type Database = {
           slug?: string | null
           specs?: Json
           updated_at?: string
+          warranty_months?: number | null
         }
         Update: {
           ai_metadata?: Json
@@ -437,6 +443,7 @@ export type Database = {
           slug?: string | null
           specs?: Json
           updated_at?: string
+          warranty_months?: number | null
         }
         Relationships: [
           {
@@ -508,6 +515,8 @@ export type Database = {
           layout: Json
           theme: Json
           updated_at: string
+          /** migration 0011 — absent until it is applied */
+          warranty_months?: number | null
         }
         Insert: {
           delivery?: Json
@@ -515,6 +524,7 @@ export type Database = {
           layout?: Json
           theme?: Json
           updated_at?: string
+          warranty_months?: number | null
         }
         Update: {
           delivery?: Json
@@ -522,6 +532,7 @@ export type Database = {
           layout?: Json
           theme?: Json
           updated_at?: string
+          warranty_months?: number | null
         }
         Relationships: []
       }

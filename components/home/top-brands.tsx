@@ -13,8 +13,8 @@ interface TopBrandsProps {
 export async function TopBrands({ locale, imageUrl, brands, productIds }: TopBrandsProps) {
   const pinned  = (productIds?.length ?? 0) > 0;
   const results = pinned
-    ? orderByIds(await getProductsFiltered({ ids: productIds }), productIds!)
-    : await getProductsFiltered({ pageSize: 8 });
+    ? orderByIds(await getProductsFiltered({ locale, ids: productIds }), productIds!)
+    : await getProductsFiltered({ locale, pageSize: 8 });
 
   return <TopBrandsCarousel products={results} locale={locale} imageUrl={imageUrl} brands={brands} />;
 }

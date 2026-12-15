@@ -16,6 +16,9 @@ const ThemeSchema = z.object({
   accent:    z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
   surface:   z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
   radius:    z.string().regex(/^[\d.]+rem$/, 'Must be e.g. "0.75rem"'),
+  // "lime" was removed 2026-12-14; still accepted so a config saved with it can be
+  // re-saved, and it renders as "two" (cartButtonStyle() in lib/store-config.ts).
+  cart_button: z.enum(["two", "ink", "lime"]).optional(),
 });
 
 // Every admin-supplied image URL feeds next/image sooner or later, and next/image
@@ -33,6 +36,9 @@ const hexColorField = z.union([
   z.literal(""),
   z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
 ]).optional();
+
+// Named backgrounds only — the Builder offers no free colours (lib/store-config.ts).
+const surfaceField = z.enum(["graphite", "light", "lime"]).optional();
 
 const SectionSchema = z.object({
   id:          z.string().min(1),
@@ -59,7 +65,15 @@ const SectionSchema = z.object({
     sublabel:      z.string().optional(),
     image_url:     imageField,
     accent_color:  hexColorField,
+    frame:         z.enum(["square", "rect", "circle", "featured"]).optional(),
+    surface:       surfaceField,
+    bg_color:      hexColorField,               // legacy; read as the nearest surface
   })).optional(),                                // categories: overrides the built-in icon tiles
+  featured_surface: surfaceField,                // categories: the featured tile's background
+  tile_sub_labels:  z.boolean().optional(),      // categories: sub line on every tile or none
+  tile_layout:      z.enum(["featured", "uniform"]).optional(), // categories: big card, or all tiles alike
+  show_all_tile:    z.boolean().optional(),      // categories: the "All categories" tile
+  surface:          surfaceField,                // newsletter: the card's background
   chips: z.array(z.object({
     label:     z.string().optional(),
     image_url: imageField,
@@ -71,6 +85,7 @@ const SectionSchema = z.object({
   // Builder's own row filter. A hero slide has no fallback content, so an empty image
   // isn't a "use the default" case, it's just not a slide.
   slides: z.array(z.object({
+    layout:               z.enum(["split", "full"]).optional(),
     desktop_image_url: z.string().refine(isRenderableImage, "Image host not allowed — use an uploaded image or an images.unsplash.com URL"),
     // mobile_image_url DOES use imageField's "" shape — unlike desktop_image_url, "" here
     // is a legitimate "no mobile-specific image, fall back to desktop" choice, not a
@@ -100,6 +115,9 @@ const UpdateConfigSchema = z.object({
   theme:    ThemeSchema.optional(),
   layout:   z.array(SectionSchema).optional(),
   delivery: DeliverySchema.optional(),
+  // Default warranty in months (migration 0011). The Builder sends it only once the
+  // column exists; null clears the default.
+  warranty_months: z.number().int().min(1).max(120).nullable().optional(),
 });
 
 function apiError(msg: string, status = 400, details?: unknown) {

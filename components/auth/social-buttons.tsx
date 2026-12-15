@@ -68,7 +68,7 @@ export function SocialAuthButtons({ next }: Props) {
           {t("continueWithApple")}
         </button>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-status-danger">{error}</p>}
     </div>
   );
 }

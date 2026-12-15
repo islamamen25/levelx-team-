@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { getCategoryFlat } from "@/lib/queries/categories";
-import { getProductsFiltered, getBrandsForCategory } from "@/lib/queries/products";
+import { getProductsPage, getBrandsForCategory } from "@/lib/queries/products";
 import { ProductCard } from "@/components/plp/product-card";
 import { FilterSidebar } from "@/components/plp/filter-sidebar";
+import { Pagination } from "@/components/plp/pagination";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -30,15 +31,22 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const list = (v: string | string[] | undefined) =>
     str(v)?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
   const selectedBrands     = list(sp.brand);
-  const selectedConditions = list(sp.condition);
+  // ?status=in_stock,on_sale — the sidebar's availability checkboxes. (This used to
+  // be ?condition=…; the condition filter was removed 2026-12-14 and an old link's
+  // ?condition is simply ignored.)
+  const status       = list(sp.status);
   const priceMin     = parseFloat(str(sp.priceMin) ?? "") || undefined;
   const priceMax     = parseFloat(str(sp.priceMax) ?? "") || undefined;
+  const page         = parseInt(str(sp.page) ?? "", 10) || 1;
 
-  const [results, allCategories, brands] = await Promise.all([
-    getProductsFiltered({
+  const [{ items: results, total, page: shownPage, pageSize }, allCategories, brands] = await Promise.all([
+    getProductsPage({
+      locale,
+      page,
       categorySlug,
       brands: selectedBrands,
-      conditions: selectedConditions,
+      inStock: status.includes("in_stock"),
+      onSale:  status.includes("on_sale"),
       priceMin,
       priceMax,
     }),
@@ -47,6 +55,13 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   ]);
 
   const categories = allCategories.map((c) => ({ name: c.name, slug: c.slug }));
+
+  // The filters as they stand, carried onto every page link.
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(sp)) {
+    const v = str(value);
+    if (v) query[key] = v;
+  }
 
   return (
     <div className="bg-white pt-[6.5rem]">
@@ -60,7 +75,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
             {t("title")}
           </h1>
           <p className="text-sm text-slate">
-            {t("resultsCount", { count: results.length })}
+            {t("resultsCount", { count: total })}
           </p>
         </div>
 
@@ -76,11 +91,19 @@ export default async function ProductsPage({ params, searchParams }: Props) {
             {results.length === 0 ? (
               <p className="py-20 text-center text-slate">{t("noResults")}</p>
             ) : (
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-                {results.map(({ product, variants }) => (
-                  <ProductCard key={product.id} product={product} variants={variants} locale={locale} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                  {results.map(({ product, variants }) => (
+                    <ProductCard key={product.id} product={product} variants={variants} locale={locale} />
+                  ))}
+                </div>
+                <Pagination
+                  locale={locale}
+                  page={shownPage}
+                  pageCount={Math.ceil(total / pageSize)}
+                  query={query}
+                />
+              </>
             )}
           </div>
         </div>

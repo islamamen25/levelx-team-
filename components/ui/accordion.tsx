@@ -33,7 +33,7 @@ export function AccordionTrigger({
     <BaseAccordion.Header className="flex" {...props}>
       <BaseAccordion.Trigger
         className={cn(
-          "flex flex-1 cursor-pointer items-center justify-between py-4 text-sm font-semibold text-ceramic transition-colors hover:text-mint",
+          "flex flex-1 cursor-pointer items-center justify-between py-4 text-sm font-semibold text-ceramic transition-colors hover:text-action",
           "[&[data-panel-open]>svg]:rotate-180",
           className,
         )}
