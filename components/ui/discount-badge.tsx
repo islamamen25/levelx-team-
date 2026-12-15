@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  *                    grids, carousels, product cards and the product page.
  * variant="featured" Neon fill, Graphite text. ONE featured offer per page, never in
  *                    a grid. `onPhoto` adds a 2px Graphite ring so the neon keeps an
- *                    edge on a white product photo (neon on white is 1.1 : 1).
+ *                    edge on a white product photo (neon on white is 1.3 : 1).
  *
  * Badge text is short by design ("−20%", "عرض", "Bestseller"); long text wraps to two
  * lines in a circle and is clipped. `dir="auto"` sits on the inner text, never on the

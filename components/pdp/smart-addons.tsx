@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { formatEGP } from "@/lib/format";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
 import { BidiName } from "@/components/ui/bidi-name";
+import { DiscountBadge, discountLabel } from "@/components/ui/discount-badge";
 
 interface SmartAddonsProps {
   productId: string;
@@ -42,9 +43,7 @@ function AddonCard({
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-bg-card">
         {discount > 0 && (
-          <span className="absolute start-3 top-3 z-10 rounded-full bg-[var(--color-action)] px-2.5 py-1 text-[11px] font-black text-white">
-            -{discount}%
-          </span>
+          <DiscountBadge text={discountLabel(discount)} className="absolute start-3 top-3 z-10" />
         )}
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
