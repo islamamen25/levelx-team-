@@ -215,6 +215,8 @@
     "placing": "Placing your order…",
     "errorGeneric": "Something went wrong placing your order. Please try again.",
     "errorUnavailable": "An item in your basket is no longer available. Please review it and try again.",
+    "errorStock": "Only {count} of {name} left in stock. Lower the quantity and try again — your order was not placed.",
+    "errorSoldOut": "{name} just sold out. Remove it from your basket and try again — your order was not placed.",
     "errorRateLimited": "Too many attempts. Please wait a minute and try again — your order was not placed.",
     "errorValidation": "Please check your details — some fields need fixing before we can place the order.",
     "trustNoPrepay": "No prepayment",

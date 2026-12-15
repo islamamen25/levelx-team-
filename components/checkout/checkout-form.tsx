@@ -76,9 +76,20 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
         // customer was told "something went wrong" and retried, extending their own
         // lockout; a validation failure never said which field was wrong.
         // 429 = rate limit, 422 = Zod rejection, 409 = stale cart (see api/orders).
+        const short = data?.error === "INSUFFICIENT_STOCK"
+          ? items.find((i) => i.variantId === data.variant_id)
+          : undefined;
         if (res.status === 429)      setError(t("errorRateLimited"));
         else if (res.status === 422) setError(t("errorValidation"));
-        else if (data?.error === "ITEM_UNAVAILABLE") setError(t("errorUnavailable"));
+        else if (short) {
+          // Isolated (U+2068…U+2069): a Latin product name inside the Arabic sentence
+          // would otherwise drag the number next to it to the wrong side.
+          const name = `\u2068${short.productName}\u2069`;
+          setError(data.available > 0
+            ? t("errorStock", { name, count: data.available })
+            : t("errorSoldOut", { name }));
+        }
+        else if (res.status === 409) setError(t("errorUnavailable"));
         else setError(t("errorGeneric"));
         return;
       }
