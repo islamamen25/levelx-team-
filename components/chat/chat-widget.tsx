@@ -20,7 +20,7 @@
 
 import { useState, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { MessageCircle } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -70,12 +70,14 @@ export function ChatWidget() {
           // worse, moving a 35px corner overlap into a 48px overlap across the middle
           // of a tile. The corner covers the least meaningful part of the content.
           // The safe-area inset keeps it clear of the iOS home indicator.
-          // Graphite with a white icon, Steel on hover; a neutral Graphite shadow (brand
-          // rule: no coloured shadows).
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-brand-graphite text-text-inverse shadow-[0_8px_24px_-6px_rgb(18_20_22/0.25)] transition-[transform,background-color] hover:scale-105 hover:bg-brand-steel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2 active:scale-95 md:h-14 md:w-14"
-          aria-label={t("title")}
+          // Graphite with a neon sparkles icon and a white label, Steel on hover; a neutral
+          // Graphite shadow (brand rule: no coloured shadows). The label shows from md up;
+          // on phones the button stays a circle, so it covers no more of the tiles.
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] end-4 z-50 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-graphite text-sm font-bold text-text-inverse shadow-[0_8px_24px_-6px_rgb(18_20_22/0.25)] transition-[transform,background-color] hover:scale-105 hover:bg-brand-steel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2 active:scale-95 md:w-auto md:px-5"
+          aria-label={`${t("ask")} — ${t("title")}`}
         >
-          <MessageCircle className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2} />
+          <Sparkles className="h-5 w-5 text-on-badge" strokeWidth={2} aria-hidden />
+          <span className="hidden md:inline">{t("ask")}</span>
         </button>
       )}
 
