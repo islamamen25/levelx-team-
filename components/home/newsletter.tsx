@@ -20,7 +20,8 @@ interface NewsletterProps {
  * lime  — campaigns only: a second neon block on the page weakens the hero. Everything
  *   on it is Graphite.
  *
- * #C9CCD2 (border-strong) for secondary text on Graphite: 11.5 : 1.
+ * On Graphite the heading and body are white; only the "Learn more" toggle is #C9CCD2
+ * (border-strong, 11.5 : 1).
  */
 const STYLES: Record<SectionSurface, {
   card: string; heading: string; sub: string; input: string; button: string; more: string; ring: string;
@@ -28,7 +29,7 @@ const STYLES: Record<SectionSurface, {
   graphite: {
     card:    "bg-brand-graphite",
     heading: "text-text-inverse",
-    sub:     "text-border-strong",
+    sub:     "text-text-inverse",
     input:   "border-transparent",
     button:  "bg-accent-lime text-text-on-lime hover:bg-accent-lime-hover",
     more:    "text-border-strong hover:text-text-inverse",
