@@ -220,6 +220,20 @@ A section (or a card) with no content renders nothing.
   (.mov, HEVC, 16 MB, anonymous), ar/en, phone and desktop. Not yet saved from the live
   dashboard.
 
+### T. Brand logos: size, zoom, and the row above the deals *(2026-12-15)*
+Builder → Section Manager → **Edit content**:
+
+- **Top Brands:** a size for the whole row (`logo_size`: sm 72 px tile, **md 88 default**, lg
+  108, xl 132) and a zoom per logo (`brands[].logo_scale`, 50–200 %), with the real tile as
+  the preview. The zoom exists because uploaded logos carry different blank margins: the live
+  Anker file uses 72 × 17 % of its square, Belkin all of it.
+- **Featured Products → Row above the products** (`chips_style`): `icons` (default), `names`,
+  `brands` (the Top Brands list, with this row's own `logo_size`), or `hidden`.
+- **Fixed on the way:** the deals icons were dealt out by position (a gamepad on laptops); each
+  now shows its category's icon from the dashboard. Brand links are matched to the products'
+  spelling, as the filter is exact: "jbl " and "belkin" used to open an empty page.
+- Sizes, limits and the matching: `lib/brand-logos.ts`. Drawing: `components/home/brand-row.tsx`.
+
 ### O. n8n — product import pipeline is RETIRED AND STOPPED *(updated 2026-08-03)*
 Product data is now generated via **cowork** and written **straight to Supabase**.
 The write contract is [`COWORK.md`](COWORK.md). Do not use n8n for product data.

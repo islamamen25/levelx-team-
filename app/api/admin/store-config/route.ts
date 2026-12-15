@@ -7,6 +7,7 @@ import { isRenderableImage } from "@/lib/images";
 import { HERO_TEXT_LIMITS } from "@/lib/hero";
 import { MAX_PROMO_CARDS, MAX_STORIES, PROMO_KINDS, PROMO_TEXT_LIMITS, STORY_TEXT_LIMITS } from "@/lib/promo";
 import { isStoreVideo } from "@/lib/videos";
+import { BRAND_LOGO_SIZE_KEYS, CHIPS_STYLES, LOGO_ZOOM } from "@/lib/brand-logos";
 
 const RL_READ  = { limit: 30, windowMs: 60_000 } as const;
 const RL_WRITE = { limit: 10, windowMs: 60_000 } as const;
@@ -88,7 +89,9 @@ const SectionSchema = z.object({
     name:       z.string().min(1),
     logo_url:   imageField,
     show_label: z.boolean().optional(),
+    logo_scale: z.number().min(LOGO_ZOOM.min).max(LOGO_ZOOM.max).optional(),
   })).optional(),                                // brands: overrides the built-in logo row
+  logo_size:  z.enum(BRAND_LOGO_SIZE_KEYS).optional(), // brands / featured: the logo row's size
   tile_shape: z.enum(["square", "rounded", "circle"]).optional(),
   // hexColorField (not a bare regex) because the Builder's "Reset" buttons send "" to
   // clear back to the built-in default — a bare regex would reject that and fail the
@@ -118,6 +121,7 @@ const SectionSchema = z.object({
     href:      internalPathField,
   })).optional(),                                // featured: overrides the automatic filter chips
   show_chips_mobile: z.boolean().optional(),    // featured: those chips on phones
+  chips_style: z.enum(CHIPS_STYLES).optional(), // featured: icons, names, brand logos or hidden
   // Not imageField here — imageField allows "" (the reset sentinel for a single
   // persistent field), which inside a list would let a valid-but-image-less slide
   // object reach the DB if something ever PATCHed this route directly, bypassing the

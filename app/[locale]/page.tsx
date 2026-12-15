@@ -17,7 +17,7 @@ type Props = {
 
 const SECTION_REGISTRY: Record<
   string,
-  ({ locale, section }: { locale: string; section: PageSection }) => React.ReactElement
+  ({ locale, section, layout }: { locale: string; section: PageSection; layout: PageSection[] }) => React.ReactElement
 > = {
   // The hero carries the page <h1> (see the sr-only fallback below).
   hero:        ({ locale, section }) => (
@@ -35,7 +35,7 @@ const SECTION_REGISTRY: Record<
       showAllTile={section.show_all_tile !== false}
     />
   ),
-  featured:    ({ locale, section }) => (
+  featured:    ({ locale, section, layout }) => (
     <Featured
       locale={locale}
       imageUrl={section.image_url}
@@ -43,6 +43,11 @@ const SECTION_REGISTRY: Record<
       productIds={section.product_ids}
       chips={section.chips}
       showChipsMobile={section.show_chips_mobile !== false}
+      chipsStyle={section.chips_style}
+      // "Brand logos" reuses the Top Brands list, so the owner keeps one list of logos.
+      // It works while that section is hidden too.
+      brands={layout.find((s) => s.id === "brands")?.brands}
+      logoSize={section.logo_size}
     />
   ),
   bestsellers: ({ locale, section }) => (
@@ -54,6 +59,7 @@ const SECTION_REGISTRY: Record<
       imageUrl={section.image_url}
       showImageMobile={section.show_image_mobile !== false}
       brands={section.brands}
+      logoSize={section.logo_size}
       productIds={section.product_ids}
     />
   ),
@@ -101,7 +107,7 @@ export default async function HomePage({ params }: Props) {
         </h1>
       )}
       {sections.map(({ id, section, Component }) => (
-        <Component key={id} locale={locale} section={section} />
+        <Component key={id} locale={locale} section={section} layout={layout} />
       ))}
     </>
   );

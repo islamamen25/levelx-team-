@@ -26,6 +26,7 @@ export {
 } from "./surfaces";
 import { CART_BUTTON_VARS, cartButtonStyle, type SavedCartButton, type SectionSurface } from "./surfaces";
 import type { CustomerStory, PromoContent, PromoKind } from "./promo";
+import type { BrandLogoSize, ChipsStyle } from "./brand-logos";
 
 /** One row in the Builder's "Brands" editor (`brands` section only). */
 export interface BrandOverride {
@@ -34,6 +35,8 @@ export interface BrandOverride {
   /** Name caption below the logo. Defaults to shown (undefined ⇒ true) so rows saved
       before this field existed keep their current look. */
   show_label?: boolean;
+  /** This logo's own zoom in percent (LOGO_ZOOM in lib/brand-logos.ts). Unset ⇒ 100. */
+  logo_scale?: number;
 }
 
 /** One row in the Builder's "Category tiles" editor (`categories` section only). */
@@ -152,6 +155,9 @@ export interface PageSection {
       Unset ⇒ shown. */
   show_image_mobile?: boolean;
   brands?:      BrandOverride[];         // `brands` section: overrides the built-in logo row
+  /** Brand-logo size, for the whole row: `brands`, and `featured` while its chips_style
+      is "brands". Unset ⇒ DEFAULT_BRAND_LOGO_SIZE. */
+  logo_size?:   BrandLogoSize;
   tile_shape?:  TileShape;               // `categories` section: only read when `tiles` below is non-empty
   tiles?:       CategoryTileOverride[];  // `categories` section: overrides the built-in icon tiles
   /** LEGACY `categories` fields, not read since 2026-12 (the icon-badge colour and the
@@ -178,6 +184,9 @@ export interface PageSection {
   /** `newsletter` section: the card's background. Unset ⇒ "graphite". */
   surface?: SectionSurface;
   chips?:       FeaturedChipOverride[];  // `featured` section: overrides the automatic filter chips
+  /** `featured` section: what the row above the products shows — category icons, names
+      only, the Top Brands logos, or nothing (lib/brand-logos.ts). Unset ⇒ "icons". */
+  chips_style?: ChipsStyle;
   /** `featured` section: the filter chips on phones, separate from `show_image_mobile`.
       false ⇒ hidden there; they always show from md up. Unset ⇒ shown. */
   show_chips_mobile?: boolean;

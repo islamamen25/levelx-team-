@@ -109,6 +109,7 @@ No test runner is configured.
 | `lib/supabase/types.ts` | generated `Database` type (752 lines — grep it, don't read it) |
 | `lib/supabase.ts` | browser singleton + `DbProduct`/`DbVariant`/`DbCategory` aliases. *Yes, this coexists with `lib/supabase/` — historical, not a mistake to fix casually.* |
 | `lib/promo.ts` · `lib/videos.ts` · `lib/admin-upload.ts` | optional home sections (shapes, limits, `pickText`) · customer-video rules (15 MB, MP4/WebM, no HEVC) · browser-side admin uploads. **A new `PageSection` field must also go in the Zod schema of `api/admin/store-config`, or saving drops it.** |
+| `lib/brand-logos.ts` | brand-logo row sizes, per-logo zoom limits, the deals row's styles, and matching a typed brand name to the products' spelling |
 | `lib/format.ts` | `formatEGP`, `formatDateTime`. **Never re-declare these** — they were duplicated in 8 files and drifted. |
 | `lib/cart-store.ts` · `lib/store-config.ts` · `lib/category-presentation.ts` | cart (Zustand) · store config · category icon/colour registry |
 

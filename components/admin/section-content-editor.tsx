@@ -19,6 +19,10 @@ import type {
 // "use cache" function and cannot be bundled into this client component.
 import { nearestSurface, type SectionSurface } from "@/lib/surfaces";
 import { HERO_TEXT_LIMITS } from "@/lib/hero";
+import { BrandLogoTile } from "@/components/home/brand-row";
+import {
+  DEFAULT_BRAND_LOGO_SIZE, LOGO_ZOOM, type BrandLogoSize, type ChipsStyle,
+} from "@/lib/brand-logos";
 
 interface AdminCategory {
   id: string;
@@ -80,6 +84,22 @@ const NEON_BG_OPTIONS: { value: HeroNeonBg; label: string; hint: string; sample:
   { value: "signal", label: "Signal Neon", hint: "Default",     sample: "#C1F11D" },
   { value: "volt",   label: "Volt",        hint: "Bright yellow", sample: "#E6FF00" },
   { value: "soft",   label: "Soft lime",   hint: "Pale, calmer",  sample: "#E3F77E" },
+];
+
+/** Brand-logo rows (components/home/brand-row.tsx). */
+const LOGO_SIZE_OPTIONS: { value: BrandLogoSize; label: string; hint: string }[] = [
+  { value: "sm", label: "Small",       hint: "Compact" },
+  { value: "md", label: "Medium",      hint: "Default" },
+  { value: "lg", label: "Large",       hint: "Stands out" },
+  { value: "xl", label: "Extra large", hint: "Few brands" },
+];
+
+/** The row above the deals (PageSection.chips_style). */
+const CHIPS_STYLE_OPTIONS: { value: ChipsStyle; label: string; hint: string }[] = [
+  { value: "icons",  label: "Icons",       hint: "Icon + name" },
+  { value: "names",  label: "Names only",  hint: "No icons" },
+  { value: "brands", label: "Brand logos", hint: "From Top Brands" },
+  { value: "hidden", label: "Hidden",      hint: "No row at all" },
 ];
 
 /** A category tile's frame on the home page (components/home/category-tiles.tsx). */
@@ -269,6 +289,48 @@ export function ChoicePicker<T extends string>({
           <span className="block text-[9px] leading-tight opacity-70">{opt.hint}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** One logo's zoom, next to its tile exactly as the home page draws it. */
+function LogoZoom({ brand, size, onChange }: {
+  brand: BrandOverride;
+  size: BrandLogoSize;
+  /** undefined ⇒ back to 100%. */
+  onChange: (zoom: number | undefined) => void;
+}) {
+  const zoom = brand.logo_scale ?? LOGO_ZOOM.initial;
+  return (
+    <div className="flex items-center gap-3">
+      <BrandLogoTile brand={brand} size={size} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-[var(--color-ceramic)]">Zoom this logo: {zoom}%</span>
+          {zoom !== LOGO_ZOOM.initial && (
+            <button
+              type="button"
+              onClick={() => onChange(undefined)}
+              className="text-[10px] text-[var(--color-slate)] transition-colors hover:text-red-500"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <input
+          type="range"
+          aria-label={`Zoom ${brand.name.trim() || "logo"}`}
+          min={LOGO_ZOOM.min}
+          max={LOGO_ZOOM.max}
+          step={LOGO_ZOOM.step}
+          value={zoom}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full accent-[var(--color-action)]"
+        />
+        <p className="text-[10px] leading-snug text-[var(--color-slate)]">
+          This is its real size on the home page. Zoom in when the picture has blank space around the logo.
+        </p>
+      </div>
     </div>
   );
 }
@@ -488,6 +550,8 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
   const [imageMobile, setImageMobile] = useState<boolean>(section.show_image_mobile !== false);
   const [chipsMobile, setChipsMobile] = useState<boolean>(section.show_chips_mobile !== false);
   const [brands,    setBrands]    = useState<BrandOverride[]>(section.brands ?? []);
+  const [logoSize,  setLogoSize]  = useState<BrandLogoSize>(section.logo_size ?? DEFAULT_BRAND_LOGO_SIZE);
+  const [chipsStyle, setChipsStyle] = useState<ChipsStyle>(section.chips_style ?? "icons");
   // A tile's old free colour (`bg_color`) shows as its nearest named background;
   // nothing is written back until Apply + the Builder's Save.
   const [tiles,     setTiles]     = useState<CategoryTileOverride[]>(() =>
@@ -555,6 +619,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
     if (section.id === "featured" || section.id === "brands") {
       patch.image_url = imageUrl;
       patch.show_image_mobile = imageMobile;
+      patch.logo_size = logoSize;
     }
     if (section.id === "brands") {
       patch.brands = brands.filter((b) => b.name.trim());
@@ -592,6 +657,8 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
     }
     if (section.id === "featured") {
       patch.show_chips_mobile = chipsMobile;
+      // The owner's own chips are kept whatever the style, so switching back restores them.
+      patch.chips_style = chipsStyle;
       patch.chips = chips.filter((c) => c.label?.trim() || c.image_url || c.href?.trim());
     }
     if (section.id === "hero") {
@@ -661,6 +728,40 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
 
           {section.id === "featured" && (
             <div className="space-y-2.5">
+              <label className="block text-xs font-semibold text-[var(--color-ceramic)]">Row above the products</label>
+              <ChoicePicker
+                options={CHIPS_STYLE_OPTIONS}
+                value={chipsStyle}
+                defaultValue="icons"
+                onChange={setChipsStyle}
+              />
+              {chipsStyle !== "hidden" && (
+                <ToggleRow
+                  checked={chipsMobile}
+                  onChange={setChipsMobile}
+                  label="Show this row on phones"
+                  hint="Separate from the image above: show either one, both or neither. Computers always show the row."
+                />
+              )}
+              {chipsStyle === "brands" && (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[var(--color-ceramic)]">Logo size</label>
+                  <ChoicePicker
+                    options={LOGO_SIZE_OPTIONS}
+                    value={logoSize}
+                    defaultValue={DEFAULT_BRAND_LOGO_SIZE}
+                    onChange={setLogoSize}
+                  />
+                  <p className="text-[11px] leading-snug text-[var(--color-slate)]">
+                    Shows the same logos as the Top Brands section. Add, change or zoom a logo there.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {section.id === "featured" && (chipsStyle === "icons" || chipsStyle === "names") && (
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-[var(--color-ceramic)]">
                   Filter chips
@@ -676,12 +777,6 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   <Plus className="mr-1 h-3 w-3" /> Add chip
                 </Button>
               </div>
-              <ToggleRow
-                checked={chipsMobile}
-                onChange={setChipsMobile}
-                label="Show the category chips on phones"
-                hint="The row of small category icons. Separate from the image above: show either one, both or neither. Computers always show the chips."
-              />
               <div className="space-y-3">
                 {chips.map((chip, i) => (
                   <div key={i} className="space-y-2 rounded-xl border border-gray-100 p-2.5">
@@ -726,6 +821,13 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
 
           {section.id === "brands" && (
             <div className="space-y-2.5">
+              <label className="block text-xs font-semibold text-[var(--color-ceramic)]">Logo size</label>
+              <ChoicePicker
+                options={LOGO_SIZE_OPTIONS}
+                value={logoSize}
+                defaultValue={DEFAULT_BRAND_LOGO_SIZE}
+                onChange={setLogoSize}
+              />
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-[var(--color-ceramic)]">
                   Brands
@@ -757,6 +859,13 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                         onChange={(url) => updateBrand(i, { logo_url: url })}
                         slugHint="storefront-brands"
                       />
+                      {(brand.logo_url || brand.name.trim()) && (
+                        <LogoZoom
+                          brand={brand}
+                          size={logoSize}
+                          onChange={(logo_scale) => updateBrand(i, { logo_scale })}
+                        />
+                      )}
                       <label className="flex items-center gap-1.5 text-[11px] text-[var(--color-slate)]">
                         <input
                           type="checkbox"

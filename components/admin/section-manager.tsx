@@ -14,6 +14,7 @@ import { isEmptyPromoSection, type CustomerStory, type PromoContent, type PromoK
 import type {
   BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride, HeroVariant, SectionSurface,
 } from "@/lib/store-config";
+import type { BrandLogoSize, ChipsStyle } from "@/lib/brand-logos";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 // PageSection is intentionally re-declared here rather than imported from
@@ -31,10 +32,12 @@ export interface PageSection {
   image_url?:   string;
   show_image_mobile?: boolean;
   brands?:      BrandOverride[];
+  logo_size?:   BrandLogoSize;
   tile_shape?:  TileShape;
   tiles?:       CategoryTileOverride[];
   chips?:       FeaturedChipOverride[];
   show_chips_mobile?: boolean;
+  chips_style?: ChipsStyle;
   tile_accent_color?: string;
   tile_text_color?: string;
   tile_text_size?:  "sm" | "md" | "lg";
