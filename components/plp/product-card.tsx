@@ -138,9 +138,7 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
         </div>
 
         {isFlash && saving > 0 && (
-          <p dir="auto" className="text-xs font-semibold text-text-primary">
-            {t("save", { amount: formatEGP(saving, locale) })}
-          </p>
+          <DiscountBadge text={t("save", { amount: formatEGP(saving, locale) })} className="mt-1 self-start" />
         )}
 
       </div>

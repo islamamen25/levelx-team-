@@ -278,6 +278,8 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
             <>
               <span className="text-base text-text-muted line-through">{formatEGP(original, locale)}</span>
               <DiscountBadge text={discountLabel(discountPct)} size="lg" />
+              {/* Savings pill, beside the price: Graphite with neon text, like every discount. */}
+              <DiscountBadge text={`${t("savings")} ${formatEGP(savings, locale)}`} size="lg" />
             </>
           )}
           {/* Stock pill: light grey with a status-coloured label and dot. Status
@@ -292,11 +294,6 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
             {inStock ? t("inStock") : t("outOfStock")}
           </span>
         </div>
-        {hasSale && (
-          <p className="mt-2 text-sm font-semibold text-text-primary">
-            {t("savings")} {formatEGP(savings, locale)}
-          </p>
-        )}
         {/* The variant's admin-written discount badge is a round badge on the main
             image (components/ui/discount-badge.tsx, via the page → Gallery). */}
       </div>
