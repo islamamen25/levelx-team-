@@ -37,7 +37,9 @@ export function AccountMenu({ email, locale }: Props) {
   }, [open]);
 
   return (
-    <div className="relative" ref={ref}>
+    // On phones the menu hangs from the header, 16px from the screen edge: hung from the
+    // button, which sits mid-row, its 256px ran off a 320px screen.
+    <div className="md:relative" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -52,7 +54,7 @@ export function AccountMenu({ email, locale }: Props) {
       {open && (
         <div
           dir="auto"
-          className="absolute end-0 top-11 z-50 w-64 rounded-xl border border-[var(--color-iron)] bg-white p-3 shadow-lg"
+          className="absolute end-4 top-13 z-50 w-64 md:end-0 md:top-11 rounded-xl border border-[var(--color-iron)] bg-white p-3 shadow-lg"
         >
           <p className="truncate px-2 py-1 text-xs text-[var(--color-slate)]">
             {t("signedInAs", { email })}

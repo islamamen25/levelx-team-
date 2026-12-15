@@ -101,13 +101,15 @@ export function Navbar({ locale, categories }: NavbarProps) {
           {/* Actions row. On phones the buttons touch and the row reaches 8px into the
               side padding: that is what fits all five beside the logo at 360px, where
               the Arabic page's "English" pill is the widest case. The icons keep their
-              spacing, as each sits in the middle of a 36px button. */}
+              spacing, as each sits in the middle of a 36px button. Under 360px (small
+              iPhones, or any iPhone with Display Zoom on) the search button gives up its
+              place: otherwise the row is wider than the screen. */}
           <div className="-me-2 flex items-center md:me-0 md:gap-1">
             {/* Mobile search */}
             <button
               type="button"
               aria-label={tc("search")}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ceramic transition-colors hover:bg-[var(--color-graphite)] md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ceramic transition-colors hover:bg-[var(--color-graphite)] max-[359px]:hidden md:hidden"
             >
               <Search className="h-[18px] w-[18px]" strokeWidth={2} />
             </button>

@@ -251,6 +251,18 @@
   }
 }
 
+/* iPhones zoom the whole page in when a field with text under 16px gets focus, and stay
+   zoomed, so the page then slides left and right under the finger. 16px on touch screens
+   prevents it. Outside the layers on purpose: it must win over `text-sm` on the field.
+   Never "fix" this with maximum-scale=1: that takes pinch-zoom away from everyone. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer utilities {
   /* ── Container with horizontal padding ── */
   .container-px {
