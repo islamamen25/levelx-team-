@@ -100,7 +100,7 @@
     "reviews": "reviews",
     "condition": "Choose condition",
     "conditionHelp": "Every device comes with a warranty.",
-    "savings": "You save",
+    "savings": "Save",
     "inStock": "In stock",
     "outOfStock": "Out of stock",
     "lowStock": "Only {count} left in stock",
