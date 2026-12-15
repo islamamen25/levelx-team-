@@ -11,7 +11,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductSelectorModal } from "@/components/admin/product-selector-modal";
 import { SectionContentEditor } from "@/components/admin/section-content-editor";
 import type {
-  BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride, SectionSurface,
+  BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride, HeroVariant, SectionSurface,
 } from "@/lib/store-config";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -39,6 +39,7 @@ export interface PageSection {
   show_all_tile?:    boolean;
   surface?:     SectionSurface;
   slides?:      HeroSlideOverride[];
+  hero_variant?: HeroVariant;
 }
 
 // Sections that are pure layout — no product selection needed. "brands" used to be

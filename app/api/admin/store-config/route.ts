@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { isRenderableImage } from "@/lib/images";
+import { HERO_TEXT_LIMITS } from "@/lib/hero";
 
 const RL_READ  = { limit: 30, windowMs: 60_000 } as const;
 const RL_WRITE = { limit: 10, windowMs: 60_000 } as const;
@@ -36,6 +37,10 @@ const hexColorField = z.union([
   z.literal(""),
   z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
 ]).optional();
+
+const internalPathField = z.string().regex(/^\/(?!\/)/, "Must be an internal path starting with /").optional();
+
+const heroText = (field: keyof typeof HERO_TEXT_LIMITS) => z.string().max(HERO_TEXT_LIMITS[field]).optional();
 
 // Named backgrounds only — the Builder offers no free colours (lib/store-config.ts).
 const surfaceField = z.enum(["graphite", "light", "lime"]).optional();
@@ -77,7 +82,7 @@ const SectionSchema = z.object({
   chips: z.array(z.object({
     label:     z.string().optional(),
     image_url: imageField,
-    href:      z.string().regex(/^\/(?!\/)/, "Must be an internal path starting with /").optional(),
+    href:      internalPathField,
   })).optional(),                                // featured: overrides the automatic filter chips
   // Not imageField here — imageField allows "" (the reset sentinel for a single
   // persistent field), which inside a list would let a valid-but-image-less slide
@@ -93,8 +98,20 @@ const SectionSchema = z.object({
     mobile_image_url:     imageField,
     desktop_aspect_ratio: z.enum(["wide-banner", "standard-cinema", "compact-strip"]).optional(),
     mobile_aspect_ratio:  z.enum(["square", "portrait", "compact"]).optional(),
-    href:                 z.string().regex(/^\/(?!\/)/, "Must be an internal path starting with /").optional(),
-  })).optional(),                                // hero: overrides the built-in slide images
+    href:                 internalPathField,
+    eyebrow_ar:           heroText("eyebrow"),
+    eyebrow_en:           heroText("eyebrow"),
+    heading_ar:           heroText("heading"),
+    heading_en:           heroText("heading"),
+    description_ar:       heroText("description"),
+    description_en:       heroText("description"),
+    cta_label_ar:         heroText("cta_label"),
+    cta_label_en:         heroText("cta_label"),
+    cta_href:             internalPathField,
+    standard_bg:          z.enum(["white", "light"]).optional(),
+    neon_bg:              z.enum(["signal", "volt", "soft"]).optional(),
+  })).optional(),                                // hero: overrides the built-in slides
+  hero_variant:     z.enum(["standard", "neon"]).optional(),    // hero: unset ⇒ "standard"
 });
 
 // Delivery-fee rules. `fee` is the base charge; `free_over` the subtotal at which

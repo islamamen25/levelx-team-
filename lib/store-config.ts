@@ -78,10 +78,21 @@ export interface FeaturedChipOverride {
 export type HeroDesktopAspectRatio = "wide-banner" | "standard-cinema" | "compact-strip";
 export type HeroMobileAspectRatio  = "square" | "portrait" | "compact";
 
+/** The hero's style, for every slide at once (Builder → Hero → Hero style, 2026-12-15):
+    - "standard" — a white or light-grey block, for everyday campaigns and promotions.
+    - "neon"     — a neon block, for bold launches and sales.
+    Unset ⇒ "standard". The text, button and layout are the same in both. */
+export type HeroVariant = "standard" | "neon";
+
+/** A slide's background in each style. Named choices only, no free colour. Every slide
+    keeps both, so switching the style and back never loses one. */
+export type HeroStandardBg = "white" | "light";
+export type HeroNeonBg     = "signal" | "volt" | "soft";
+
 /** One row in the Builder's "Slides" editor (`hero` section only). Empty list ⇒ today's
-    3 built-in photos. No label field — the hero is images-only by design, so a slide
-    with no image has nothing to render and is filtered out before it ever reaches the
-    API (see SectionContentEditor's own row filter, and the Zod schema's independent one).
+    3 built-in photos. A slide needs a desktop image: one without is filtered out before
+    it ever reaches the API (see SectionContentEditor's own row filter, and the Zod
+    schema's independent one).
 
     Desktop and mobile are genuinely different images (art direction via <picture>/<source>,
     not just a CSS crop of one file) — a wide banner shot rarely reads well cropped down to
@@ -89,9 +100,9 @@ export type HeroMobileAspectRatio  = "square" | "portrait" | "compact";
     so an admin can start with one photo and add a mobile-specific one later, not be forced
     to supply two immediately. */
 /** How one hero slide is shown (added 2026-12-13):
-    - "split" — the site's headline, subtitle and "Shop now" button on the lime block, with
-      this slide's image in a frame beside them. Uses the mobile image (else the desktop
-      one) at every screen size, shaped by `mobile_aspect_ratio`.
+    - "split" — the slide's text and button on a coloured block, with its image in a frame
+      beside them. Uses the mobile image (else the desktop one) at every screen size,
+      shaped by `mobile_aspect_ratio`.
     - "full"  — the image alone, filling the hero like a banner: desktop image on wide
       screens, mobile image on phones, each in its own aspect ratio. Any words belong in
       the image itself.
@@ -109,6 +120,16 @@ export interface HeroSlideOverride {
   desktop_aspect_ratio?: HeroDesktopAspectRatio;        // unset ⇒ "wide-banner" (21/9)
   mobile_aspect_ratio?:  HeroMobileAspectRatio;         // unset ⇒ "square" (1/1)
   href?:                 string;   // internal path; unset ⇒ slide renders as a plain, non-link image
+
+  // "split" slides only. Each text falls back on its own, per language, to the site's copy
+  // in messages/*.json ("hero"). Length limits: HERO_TEXT_LIMITS in lib/hero.ts.
+  eyebrow_ar?:     string;   eyebrow_en?:     string;   // the short line above the heading
+  heading_ar?:     string;   heading_en?:     string;
+  description_ar?: string;   description_en?: string;
+  cta_label_ar?:   string;   cta_label_en?:   string;
+  cta_href?:       string;                               // internal path; unset ⇒ href ⇒ "/products"
+  standard_bg?:    HeroStandardBg;                       // "standard" style; unset ⇒ "light"
+  neon_bg?:        HeroNeonBg;                           // "neon" style; unset ⇒ "signal"
 }
 
 export interface PageSection {
@@ -142,6 +163,7 @@ export interface PageSection {
   surface?: SectionSurface;
   chips?:       FeaturedChipOverride[];  // `featured` section: overrides the automatic filter chips
   slides?:      HeroSlideOverride[];     // `hero` section: overrides the built-in 3 photos
+  hero_variant?: HeroVariant;            // `hero` section: unset ⇒ "standard"
 }
 
 export interface StoreConfig {

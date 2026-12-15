@@ -17,8 +17,10 @@ const SECTION_REGISTRY: Record<
   string,
   ({ locale, section }: { locale: string; section: PageSection }) => React.ReactElement
 > = {
-  // The hero's headline is the page <h1> (see the sr-only fallback below).
-  hero:        ({ locale, section }) => <HeroSlider locale={locale} slides={section.slides} asH1 />,
+  // The hero carries the page <h1> (see the sr-only fallback below).
+  hero:        ({ locale, section }) => (
+    <HeroSlider locale={locale} slides={section.slides} variant={section.hero_variant} asH1 />
+  ),
   categories:  ({ locale, section }) => (
     // The old shape / accent / text-colour settings are not read — see category-tiles.tsx.
     <CategoryTiles
@@ -70,10 +72,10 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <>
-      {/* The hero's headline is the page's <h1>. When an admin hides the hero in the
-          Builder there is no visible headline left, so fall back to a visually-hidden
-          one — headings starting at <h2> break the screen-reader outline and weaken
-          the most important page for SEO. */}
+      {/* The hero holds the page's <h1> (visually hidden: each slide has its own <h2>).
+          When an admin hides the hero in the Builder, put one here instead — headings
+          starting at <h2> break the screen-reader outline and weaken the most important
+          page for SEO. */}
       {!heroVisible && (
         <h1 className="sr-only">
           {tc("brand")} — {tc("tagline")}

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { X, Upload, Loader2, ImageIcon, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toSquareWebp, toBannerWebp } from "@/lib/image-client";
 import { isRenderableImage } from "@/lib/images";
@@ -11,11 +12,12 @@ import type { PageSection } from "@/components/admin/section-manager";
 import type {
   BrandOverride, CategoryTileOverride, TileFrame, FeaturedChipOverride,
   HeroSlideOverride, HeroSlideLayout, HeroDesktopAspectRatio, HeroMobileAspectRatio,
-  TileLayout,
+  HeroVariant, HeroStandardBg, HeroNeonBg, TileLayout,
 } from "@/lib/store-config";
 // Runtime helpers come from the client-safe module: lib/store-config.ts holds a
 // "use cache" function and cannot be bundled into this client component.
 import { nearestSurface, type SectionSurface } from "@/lib/surfaces";
+import { HERO_TEXT_LIMITS } from "@/lib/hero";
 
 interface AdminCategory {
   id: string;
@@ -44,20 +46,40 @@ const MOBILE_RATIO_OPTIONS: { value: HeroMobileAspectRatio; label: string; hint:
   { value: "compact",  label: "Compact",  hint: "3:2" },
 ];
 const LAYOUT_OPTIONS: { value: HeroSlideLayout; label: string; hint: string }[] = [
-  { value: "split", label: "Text + image", hint: "Headline on the lime" },
+  { value: "split", label: "Text + image", hint: "Text beside the image" },
   { value: "full",  label: "Full image",   hint: "Banner, no headline" },
 ];
 /** What each layout does with the fields below it — shown under the layout picker,
     because "split" quietly ignores the desktop image's shape and uses the mobile image. */
 const LAYOUT_HELP: Record<HeroSlideLayout, string> = {
   split:
-    "The site's headline and Shop-now button sit on the lime block, with this image beside them. " +
+    "This slide's text and button, with the image beside them. " +
     "It uses the mobile image (or the desktop one if that's empty) on every screen, in the mobile shape. " +
     "A product cut-out on a transparent background looks best.",
   full:
     "The image fills the hero on its own, with no headline. Desktop image on wide screens, " +
     "mobile image on phones. Put any words inside the image itself.",
 };
+
+/** The hero's style and, per style, a slide's background (components/home/hero-slider.tsx).
+    Sample colours are the hex values of the tokens in app/globals.css. */
+const HERO_VARIANT_OPTIONS: { value: HeroVariant; label: string; hint: string }[] = [
+  { value: "standard", label: "Standard",    hint: "Everyday campaigns and product promotions. Recommended default" },
+  { value: "neon",     label: "Signal Neon", hint: "Bold campaigns. Nothing else neon on the first screen" },
+];
+const HERO_VARIANT_SAMPLE: Record<HeroVariant, Sample> = {
+  standard: { bg: "#F5F5F6", fg: "#121416", button: "#121416" },
+  neon:     { bg: "#C1F11D", fg: "#121416", button: "#121416" },
+};
+const STANDARD_BG_OPTIONS: { value: HeroStandardBg; label: string; hint: string; sample: string }[] = [
+  { value: "white", label: "White",      hint: "Thin grey border", sample: "#FFFFFF" },
+  { value: "light", label: "Light grey", hint: "Default",          sample: "#F5F5F6" },
+];
+const NEON_BG_OPTIONS: { value: HeroNeonBg; label: string; hint: string; sample: string }[] = [
+  { value: "signal", label: "Signal Neon", hint: "Default",     sample: "#C1F11D" },
+  { value: "volt",   label: "Volt",        hint: "Bright yellow", sample: "#E6FF00" },
+  { value: "soft",   label: "Soft lime",   hint: "Pale, calmer",  sample: "#E3F77E" },
+];
 
 /** A category tile's frame on the home page (components/home/category-tiles.tsx). */
 const FRAME_OPTIONS: { value: TileFrame; label: string; hint: string }[] = [
@@ -75,15 +97,19 @@ const TILE_LAYOUT_OPTIONS: { value: TileLayout; label: string; hint: string }[] 
 
 /* ── Backgrounds: named choices only, never a free colour (brand rule, 2026-12-14) ── */
 
+interface Sample { bg: string; fg: string; button: string }
+
 /** Sample colours for the pickers below — the same hex values as the tokens in
     app/globals.css (graphite #121416, light grey #F5F5F6, neon #C1F11D). */
-const SURFACE_SAMPLE: Record<SectionSurface, { bg: string; fg: string; button: string; buttonFg: string }> = {
-  graphite: { bg: "#121416", fg: "#FFFFFF", button: "#C1F11D", buttonFg: "#121416" },
-  light:    { bg: "#F5F5F6", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
-  lime:     { bg: "#C1F11D", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
+const SURFACE_SAMPLE: Record<SectionSurface, Sample> = {
+  graphite: { bg: "#121416", fg: "#FFFFFF", button: "#C1F11D" },
+  light:    { bg: "#F5F5F6", fg: "#121416", button: "#121416" },
+  lime:     { bg: "#C1F11D", fg: "#121416", button: "#121416" },
 };
 
 const LIME_NOTICE = "Two neon blocks on one page weaken both. Use for a short campaign.";
+const HERO_NEON_NOTICE =
+  "The hero is now the page's neon block. Keep the category tiles and the newsletter on Graphite or light grey.";
 
 const NEWSLETTER_SURFACES: { value: SectionSurface; label: string; hint: string }[] = [
   { value: "graphite", label: "Graphite",   hint: "Recommended. The page's dark brand moment" },
@@ -106,24 +132,33 @@ const TILE_SURFACES: { value: SectionSurface | undefined; label: string }[] = [
   { value: "lime",     label: "Neon" },
 ];
 
-/** Three large choices with a sample of each background, for a whole section. */
-function SurfacePicker({
+/** Two or three large choices with a sample of each background, for a whole section.
+    `notice` is a caution shown under them. */
+function SurfacePicker<T extends string>({
   options,
+  samples,
   value,
   onChange,
   label,
+  notice,
 }: {
-  options: { value: SectionSurface; label: string; hint: string }[];
-  value: SectionSurface;
-  onChange: (v: SectionSurface) => void;
+  options: { value: T; label: string; hint: string }[];
+  samples: Record<T, Sample>;
+  value: T;
+  onChange: (v: T) => void;
   label: string;
+  notice?: string;
 }) {
   return (
     <div className="space-y-2">
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className={`grid gap-1.5 ${options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}
+      >
         {options.map((opt) => {
           const on = value === opt.value;
-          const sample = SURFACE_SAMPLE[opt.value];
+          const sample = samples[opt.value];
           return (
             <button
               key={opt.value}
@@ -155,22 +190,23 @@ function SurfacePicker({
           );
         })}
       </div>
-      {value === "lime" && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">{LIME_NOTICE}</p>
+      {notice && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">{notice}</p>
       )}
     </div>
   );
 }
 
-/** Compact segmented control for the hero slide's layout and its two aspect-ratio
-    choices — small enough to sit inside an already-busy slide row. */
+/** Compact segmented control for the hero slide's layout, background and two aspect-ratio
+    choices — small enough to sit inside an already-busy slide row. `sample` is an
+    optional colour swatch. */
 function ChoicePicker<T extends string>({
   options,
   value,
   defaultValue,
   onChange,
 }: {
-  options: { value: T; label: string; hint: string }[];
+  options: { value: T; label: string; hint: string; sample?: string }[];
   value: T | undefined;
   defaultValue: T;
   onChange: (v: T) => void;
@@ -183,6 +219,7 @@ function ChoicePicker<T extends string>({
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
+          aria-pressed={active === opt.value}
           className={[
             "flex-1 rounded-lg border px-1.5 py-1 text-center transition-all",
             active === opt.value
@@ -191,12 +228,78 @@ function ChoicePicker<T extends string>({
           ].join(" ")}
           title={opt.hint}
         >
+          {opt.sample && (
+            <span
+              className="mb-1 block h-5 rounded ring-1 ring-inset ring-black/10"
+              style={{ backgroundColor: opt.sample }}
+              aria-hidden
+            />
+          )}
           <span className="block text-[10px] font-semibold leading-tight">{opt.label}</span>
           <span className="block text-[9px] leading-tight opacity-70">{opt.hint}</span>
         </button>
       ))}
     </div>
   );
+}
+
+type HeroTextField = keyof typeof HERO_TEXT_LIMITS;
+
+/** One hero text in both languages, side by side, each with a live character count. */
+function HeroTextPair({
+  field,
+  label,
+  slide,
+  onChange,
+}: {
+  field: HeroTextField;
+  label: string;
+  slide: HeroSlideOverride;
+  onChange: (patch: Partial<HeroSlideOverride>) => void;
+}) {
+  const max = HERO_TEXT_LIMITS[field];
+  const Field = field === "description" ? Textarea : Input;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {(["ar", "en"] as const).map((lang) => {
+        const key = `${field}_${lang}` as const;
+        const text = slide[key] ?? "";
+        return (
+          <label key={lang} className="block min-w-0 space-y-1">
+            <span className="flex items-baseline justify-between gap-1 text-[10px]">
+              <span className="font-semibold text-[var(--color-ceramic)]">
+                {label} ({lang === "ar" ? "Arabic" : "English"})
+              </span>
+              <span
+                className={`shrink-0 tabular-nums ${text.length >= max ? "font-semibold text-amber-700" : "text-[var(--color-slate)]"}`}
+              >
+                {text.length}/{max}
+              </span>
+            </span>
+            <Field
+              dir={lang === "ar" ? "rtl" : "ltr"}
+              lang={lang}
+              value={text}
+              maxLength={max}
+              onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ [key]: e.target.value })}
+              className="border-gray-100 text-xs md:text-xs"
+            />
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The same rule as the API's: a link to a page of this site, such as "/products". */
+function isInternalPath(href: string | undefined): boolean {
+  return /^\/(?!\/)/.test(href?.trim() ?? "");
+}
+
+/** Shown under a link field once it holds something the save would reject. */
+function LinkError({ href }: { href: string | undefined }) {
+  if (!href?.trim() || isInternalPath(href)) return null;
+  return <p className="text-[10px] text-red-600">Start the link with /, for example /products. The save fails otherwise.</p>;
 }
 
 /**
@@ -349,6 +452,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
   );
   const [chips,     setChips]     = useState<FeaturedChipOverride[]>(section.chips ?? []);
   const [slides,    setSlides]    = useState<HeroSlideOverride[]>(section.slides ?? []);
+  const [heroVariant, setHeroVariant] = useState<HeroVariant>(section.hero_variant ?? "standard");
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   // Section backgrounds (newsletter card, featured tile) and the tiles' sub-line switch.
   const [surface, setSurface] = useState<SectionSurface>(section.surface ?? "graphite");
@@ -444,7 +548,25 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
       patch.chips = chips.filter((c) => c.label?.trim() || c.image_url || c.href?.trim());
     }
     if (section.id === "hero") {
-      patch.slides = slides.filter((s) => s.desktop_image_url?.trim());
+      // An empty text or link is left out, not saved as "": the site's copy takes over,
+      // and the API rejects an empty link. Both backgrounds are kept whatever the style.
+      const orUnset = (v: string | undefined) => v?.trim() || undefined;
+      patch.slides = slides
+        .filter((s) => s.desktop_image_url?.trim())
+        .map((s) => ({
+          ...s,
+          href:           orUnset(s.href),
+          eyebrow_ar:     orUnset(s.eyebrow_ar),
+          eyebrow_en:     orUnset(s.eyebrow_en),
+          heading_ar:     orUnset(s.heading_ar),
+          heading_en:     orUnset(s.heading_en),
+          description_ar: orUnset(s.description_ar),
+          description_en: orUnset(s.description_en),
+          cta_label_ar:   orUnset(s.cta_label_ar),
+          cta_label_en:   orUnset(s.cta_label_en),
+          cta_href:       orUnset(s.cta_href),
+        }));
+      patch.hero_variant = heroVariant;
     }
     onConfirm(patch);
     onClose();
@@ -602,8 +724,10 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
               <SurfacePicker
                 label="Newsletter background"
                 options={NEWSLETTER_SURFACES}
+                samples={SURFACE_SAMPLE}
                 value={surface}
                 onChange={setSurface}
+                notice={surface === "lime" ? LIME_NOTICE : undefined}
               />
             </div>
           )}
@@ -632,8 +756,10 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   <SurfacePicker
                     label="Featured tile background"
                     options={FEATURED_SURFACES}
+                    samples={SURFACE_SAMPLE}
                     value={featuredSurface}
                     onChange={setFeaturedSurface}
+                    notice={featuredSurface === "lime" ? LIME_NOTICE : undefined}
                   />
                 </div>
               )}
@@ -840,6 +966,23 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
           )}
 
           {section.id === "hero" && (
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-[var(--color-ceramic)]">Hero style</span>
+              <SurfacePicker
+                label="Hero style"
+                options={HERO_VARIANT_OPTIONS}
+                samples={HERO_VARIANT_SAMPLE}
+                value={heroVariant}
+                onChange={setHeroVariant}
+                notice={heroVariant === "neon" ? HERO_NEON_NOTICE : undefined}
+              />
+              <p className="text-[10px] leading-snug text-[var(--color-slate)]">
+                Applies to every slide. Texts, images and each style&apos;s backgrounds are kept when you switch.
+              </p>
+            </div>
+          )}
+
+          {section.id === "hero" && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-[var(--color-ceramic)]">
@@ -865,9 +1008,9 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   return (
                   <div key={i} className="space-y-3 rounded-xl border border-gray-100 p-2.5">
                     <div className="flex items-start gap-2">
-                      <div className="flex-1 space-y-2.5">
+                      <div className="min-w-0 flex-1 space-y-2.5">
                         <div className="space-y-1.5">
-                          <span className="text-xs font-semibold text-[var(--color-ceramic)]">Layout</span>
+                          <span className="text-xs font-semibold text-[var(--color-ceramic)]">Slide {i + 1}: layout</span>
                           <ChoicePicker
                             options={LAYOUT_OPTIONS}
                             value={slide.layout}
@@ -876,6 +1019,55 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                           />
                           <p className="text-[10px] leading-snug text-[var(--color-slate)]">{LAYOUT_HELP[layout]}</p>
                         </div>
+                        {layout === "split" && (
+                          <>
+                            <div className="space-y-1.5 border-t border-dashed border-gray-100 pt-2.5">
+                              <span className="text-xs font-semibold text-[var(--color-ceramic)]">
+                                Background
+                                <span className="ml-1.5 font-normal text-[var(--color-slate)]">
+                                  — in the {heroVariant === "neon" ? "Signal Neon" : "Standard"} style
+                                </span>
+                              </span>
+                              {heroVariant === "neon" ? (
+                                <ChoicePicker
+                                  options={NEON_BG_OPTIONS}
+                                  value={slide.neon_bg}
+                                  defaultValue="signal"
+                                  onChange={(v) => updateSlide(i, { neon_bg: v })}
+                                />
+                              ) : (
+                                <ChoicePicker
+                                  options={STANDARD_BG_OPTIONS}
+                                  value={slide.standard_bg}
+                                  defaultValue="light"
+                                  onChange={(v) => updateSlide(i, { standard_bg: v })}
+                                />
+                              )}
+                            </div>
+                            <div className="space-y-2 border-t border-dashed border-gray-100 pt-2.5">
+                              <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
+                                Text
+                                <span className="ml-1.5 font-normal text-[var(--color-slate)]">
+                                  — leave a field empty to use the site&apos;s default text
+                                </span>
+                              </span>
+                              <HeroTextPair field="eyebrow"     label="Eyebrow"     slide={slide} onChange={(p) => updateSlide(i, p)} />
+                              <HeroTextPair field="heading"     label="Heading"     slide={slide} onChange={(p) => updateSlide(i, p)} />
+                              <HeroTextPair field="description" label="Description" slide={slide} onChange={(p) => updateSlide(i, p)} />
+                              <HeroTextPair field="cta_label"   label="Button text" slide={slide} onChange={(p) => updateSlide(i, p)} />
+                              <label className="block space-y-1">
+                                <span className="text-[10px] font-semibold text-[var(--color-ceramic)]">Button link</span>
+                                <Input
+                                  value={slide.cta_href ?? ""}
+                                  onChange={(e) => updateSlide(i, { cta_href: e.target.value })}
+                                  placeholder="/products (optional — empty uses the image link below)"
+                                  className="h-8 text-xs md:text-xs border-gray-100 font-mono"
+                                />
+                                <LinkError href={slide.cta_href} />
+                              </label>
+                            </div>
+                          </>
+                        )}
                         <div className="space-y-1.5 border-t border-dashed border-gray-100 pt-2.5">
                           <ImageField
                             label="Desktop image"
@@ -898,7 +1090,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                           <ImageField
                             label={layout === "full"
                               ? "Mobile image (optional — falls back to desktop)"
-                              : "Image beside the headline (optional — falls back to desktop)"}
+                              : "Image beside the text (optional — falls back to desktop)"}
                             value={slide.mobile_image_url}
                             onChange={(url) => updateSlide(i, { mobile_image_url: url })}
                             slugHint="storefront-hero"
@@ -921,12 +1113,16 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <Input
-                      value={slide.href ?? ""}
-                      onChange={(e) => updateSlide(i, { href: e.target.value })}
-                      placeholder="/products (optional — leave blank for a non-clickable slide)"
-                      className="h-8 text-xs border-gray-100 font-mono"
-                    />
+                    <label className="block space-y-1">
+                      <span className="text-[10px] font-semibold text-[var(--color-ceramic)]">Image link</span>
+                      <Input
+                        value={slide.href ?? ""}
+                        onChange={(e) => updateSlide(i, { href: e.target.value })}
+                        placeholder="/products (optional — leave blank for a non-clickable image)"
+                        className="h-8 text-xs border-gray-100 font-mono"
+                      />
+                      <LinkError href={slide.href} />
+                    </label>
                   </div>
                   );
                 })}
