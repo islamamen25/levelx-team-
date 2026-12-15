@@ -219,7 +219,7 @@ export async function getAiFallbackResponse(userMessage: string): Promise<Fallba
       role: "assistant",
       content:
         `Here are some great options:\n\n${lines.join("\n")}\n\n` +
-        `All devices come with a **1-year warranty** and **30-day free returns**.\n\n` +
+        `Every device comes with a **warranty** (the period is on its product page) and **14-day returns** — 30 days if the item is defective.\n\n` +
         `_Our AI assistant is temporarily unavailable — showing curated recommendations instead._`,
     };
   } catch {
