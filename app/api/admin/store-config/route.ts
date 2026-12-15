@@ -86,6 +86,7 @@ const SectionSchema = z.object({
     image_url: imageField,
     href:      internalPathField,
   })).optional(),                                // featured: overrides the automatic filter chips
+  show_chips_mobile: z.boolean().optional(),    // featured: those chips on phones
   // Not imageField here — imageField allows "" (the reset sentinel for a single
   // persistent field), which inside a list would let a valid-but-image-less slide
   // object reach the DB if something ever PATCHed this route directly, bypassing the

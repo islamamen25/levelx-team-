@@ -31,6 +31,7 @@ export interface PageSection {
   tile_shape?:  TileShape;
   tiles?:       CategoryTileOverride[];
   chips?:       FeaturedChipOverride[];
+  show_chips_mobile?: boolean;
   tile_accent_color?: string;
   tile_text_color?: string;
   tile_text_size?:  "sm" | "md" | "lg";

@@ -174,6 +174,9 @@ export interface PageSection {
   /** `newsletter` section: the card's background. Unset ⇒ "graphite". */
   surface?: SectionSurface;
   chips?:       FeaturedChipOverride[];  // `featured` section: overrides the automatic filter chips
+  /** `featured` section: the filter chips on phones, separate from `show_image_mobile`.
+      false ⇒ hidden there; they always show from md up. Unset ⇒ shown. */
+  show_chips_mobile?: boolean;
   slides?:      HeroSlideOverride[];     // `hero` section: overrides the built-in 3 photos
   hero_variant?: HeroVariant;            // `hero` section: unset ⇒ "standard"
 }

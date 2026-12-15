@@ -23,6 +23,9 @@ interface FeaturedProps {
   /** Builder override for the filter-chip row above the carousel — photo instead of a
       Lucide icon, optional label. Empty/absent ⇒ the automatic category chips below. */
   chips?: FeaturedChipOverride[];
+  /** Builder → Filter chips → Show on phones, on its own: the image has its own switch.
+      Default shown. */
+  showChipsMobile?: boolean;
 }
 
 const DEFAULT_FEATURED_IMAGE = "https://images.unsplash.com/photo-1760520338238-4137dd2dc28f?w=800&q=80&fit=crop";
@@ -41,7 +44,7 @@ const DEFAULT_FEATURED_IMAGE = "https://images.unsplash.com/photo-1760520338238-
  */
 const CHIP_ICONS: LucideIcon[] = [Laptop, Tablet, Smartphone, Gamepad2];
 
-export async function Featured({ locale, imageUrl, showImageMobile = true, productIds, chips: chipsOverride }: FeaturedProps) {
+export async function Featured({ locale, imageUrl, showImageMobile = true, productIds, chips: chipsOverride, showChipsMobile = true }: FeaturedProps) {
   const t    = await getTranslations({ locale, namespace: "featured" });
   const isAr = locale === "ar";
 
@@ -125,7 +128,7 @@ export async function Featured({ locale, imageUrl, showImageMobile = true, produ
               top-brands-carousel.tsx's right column for the same reason. */}
           <div className="flex min-w-0 flex-col gap-4">
             {/* Filter chips */}
-            <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className={cn("overflow-x-auto [scrollbar-width:none] md:block [&::-webkit-scrollbar]:hidden", !showChipsMobile && "hidden")}>
               <div className="flex gap-2" style={{ width: "max-content" }}>
                 {chips.map((chip, i) => {
                   const Icon = chip.Icon;

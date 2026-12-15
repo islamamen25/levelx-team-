@@ -40,6 +40,7 @@ const SECTION_REGISTRY: Record<
       showImageMobile={section.show_image_mobile !== false}
       productIds={section.product_ids}
       chips={section.chips}
+      showChipsMobile={section.show_chips_mobile !== false}
     />
   ),
   bestsellers: ({ locale, section }) => (

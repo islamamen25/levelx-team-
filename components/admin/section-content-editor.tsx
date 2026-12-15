@@ -203,6 +203,29 @@ function SurfacePicker<T extends string>({
   );
 }
 
+/** An on/off setting with a line explaining both states. */
+function ToggleRow({ checked, onChange, label, hint }: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
+      />
+      <span>
+        <span className="block text-xs font-semibold text-[var(--color-ceramic)]">{label}</span>
+        <span className="block text-[10px] leading-snug text-[var(--color-slate)]">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
 /** Compact segmented control for the hero slide's layout, background and two aspect-ratio
     choices — small enough to sit inside an already-busy slide row. `sample` is an
     optional colour swatch. */
@@ -451,7 +474,9 @@ export function ImageField({
 
 export function SectionContentEditor({ open, onClose, section, onConfirm }: SectionContentEditorProps) {
   const [imageUrl,  setImageUrl]  = useState(section.image_url ?? "");
+  // Two separate switches: hiding the image on phones never hides the chips, or the reverse.
   const [imageMobile, setImageMobile] = useState<boolean>(section.show_image_mobile !== false);
+  const [chipsMobile, setChipsMobile] = useState<boolean>(section.show_chips_mobile !== false);
   const [brands,    setBrands]    = useState<BrandOverride[]>(section.brands ?? []);
   // A tile's old free colour (`bg_color`) shows as its nearest named background;
   // nothing is written back until Apply + the Builder's Save.
@@ -556,6 +581,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
       patch.surface = surface;
     }
     if (section.id === "featured") {
+      patch.show_chips_mobile = chipsMobile;
       patch.chips = chips.filter((c) => c.label?.trim() || c.image_url || c.href?.trim());
     }
     if (section.id === "hero") {
@@ -614,23 +640,12 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                 slugHint="storefront"
                 uploadMode="banner"
               />
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
-                <input
-                  type="checkbox"
-                  checked={imageMobile}
-                  onChange={(e) => setImageMobile(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
-                />
-                <span>
-                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
-                    Show the image on phones
-                  </span>
-                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
-                    On: it sits above the products. Off: phones skip it. Computers always show it
-                    beside the products.
-                  </span>
-                </span>
-              </label>
+              <ToggleRow
+                checked={imageMobile}
+                onChange={setImageMobile}
+                label="Show the image on phones"
+                hint={"On: it sits above the products. Off: phones skip it. Computers always show it beside the products."}
+              />
             </div>
           )}
 
@@ -651,6 +666,12 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                   <Plus className="mr-1 h-3 w-3" /> Add chip
                 </Button>
               </div>
+              <ToggleRow
+                checked={chipsMobile}
+                onChange={setChipsMobile}
+                label="Show the category chips on phones"
+                hint="The row of small category icons. Separate from the image above: show either one, both or neither. Computers always show the chips."
+              />
               <div className="space-y-3">
                 {chips.map((chip, i) => (
                   <div key={i} className="space-y-2 rounded-xl border border-gray-100 p-2.5">
@@ -814,41 +835,19 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                 </div>
               )}
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
-                <input
-                  type="checkbox"
-                  checked={showAllTile}
-                  onChange={(e) => setShowAllTile(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
-                />
-                <span>
-                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
-                    Show the &quot;All categories&quot; tile
-                  </span>
-                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
-                    The last tile, with small photos of your categories, links to the page
-                    listing every category.
-                  </span>
-                </span>
-              </label>
+              <ToggleRow
+                checked={showAllTile}
+                onChange={setShowAllTile}
+                label={"Show the \"All categories\" tile"}
+                hint={"The last tile, with small photos of your categories, links to the page listing every category."}
+              />
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-gray-100 p-2.5">
-                <input
-                  type="checkbox"
-                  checked={subLabels}
-                  onChange={(e) => setSubLabels(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--color-action)]"
-                />
-                <span>
-                  <span className="block text-xs font-semibold text-[var(--color-ceramic)]">
-                    Show a sub line on every tile
-                  </span>
-                  <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
-                    On: each tile shows its sub line, or &quot;Shop now&quot; if it has none. Off: no
-                    tile shows one, so the grid stays even.
-                  </span>
-                </span>
-              </label>
+              <ToggleRow
+                checked={subLabels}
+                onChange={setSubLabels}
+                label={"Show a sub line on every tile"}
+                hint={"On: each tile shows its sub line, or \"Shop now\" if it has none. Off: no tile shows one, so the grid stays even."}
+              />
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
