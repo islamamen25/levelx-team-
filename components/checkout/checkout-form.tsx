@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Banknote, ShieldCheck, PackageCheck, CheckCircle2, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
-import { useCartStore } from "@/lib/cart-store";
+import { cartLimit, useCartStore } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
@@ -16,10 +16,6 @@ interface CheckoutFormProps {
    *  authoritative figure is recomputed in create_cod_order() from the same row. */
   delivery: DeliveryConfig;
 }
-
-/** Mirrors the per-line ceiling enforced inside create_cod_order() (migration 0005). */
-const MAX_QTY = 99;
-
 
 const inputClass =
   "w-full rounded-xl border border-[var(--color-iron)] bg-white px-4 py-3 text-sm text-ceramic placeholder:text-slate focus:border-[var(--color-action)] focus:outline-none focus:ring-2 focus:ring-[var(--color-action)]/15 transition-colors";
@@ -35,6 +31,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
 
   const items      = useCartStore((s) => s.items);
   const updateQty  = useCartStore((s) => s.updateQty);
+  const setStock   = useCartStore((s) => s.setStock);
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart  = useCartStore((s) => s.clearCart);
 
@@ -85,6 +82,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
           // Isolated (U+2068…U+2069): a Latin product name inside the Arabic sentence
           // would otherwise drag the number next to it to the wrong side.
           const name = `\u2068${short.productName}\u2069`;
+          setStock(short.variantId, data.available);
           setError(data.available > 0
             ? t("errorStock", { name, count: data.available })
             : t("errorSoldOut", { name }));
@@ -197,13 +195,13 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                         <Minus className="h-3 w-3" strokeWidth={2.5} />
                       </button>
                       <span className="w-5 text-center text-xs font-semibold text-ceramic">{item.qty}</span>
-                      {/* create_cod_order() REJECTS qty > 99 (migration 0005) rather
-                          than clamping, so letting the stepper run past it just buys a
-                          generic failure after the whole form is filled in. */}
+                      {/* create_cod_order() REJECTS a quantity above the stock (or above
+                          99) rather than clamping, so letting the stepper run past it just
+                          buys a failure after the whole form is filled in. */}
                       <button
                         type="button"
-                        onClick={() => updateQty(item.key, Math.min(MAX_QTY, item.qty + 1))}
-                        disabled={item.qty >= MAX_QTY}
+                        onClick={() => updateQty(item.key, item.qty + 1)}
+                        disabled={item.qty >= cartLimit(item.stock)}
                         className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--color-iron)] text-ceramic transition hover:border-ceramic disabled:opacity-40"
                       >
                         <Plus className="h-3 w-3" strokeWidth={2.5} />
@@ -217,6 +215,11 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
                       </button>
                     </div>
+                    {item.stock !== undefined && item.qty >= item.stock && (
+                      <p className="mt-1 text-[11px] font-semibold text-status-warning">
+                        {t("stockLimit", { count: item.stock })}
+                      </p>
+                    )}
                   </div>
                   <span className="text-sm font-bold text-ceramic">{formatEGP(item.price * item.qty, locale)}</span>
                 </li>
