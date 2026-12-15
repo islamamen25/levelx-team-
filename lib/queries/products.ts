@@ -4,6 +4,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createSupabasePublicClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCategoryIdTree, collectCategoryDescendantIds } from "@/lib/queries/categories";
+import { brandKey } from "@/lib/brand-logos";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
 import { productWarranty, warrantyFromMonths, type Warranty } from "@/lib/warranty";
 
@@ -236,6 +237,25 @@ export type ProductPage = {
   pageSize: number;
 };
 
+/**
+ * Every way the products spell these brands. Brands are typed by hand, so "JBL", "jbl" and
+ * "JBL " can all be in the table, and an exact match would miss some of them.
+ */
+async function brandSpellings(
+  supabase: ReturnType<typeof createSupabasePublicClient>,
+  brands: string[],
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("brand")
+    .eq("is_active", true)
+    .not("brand", "is", null);
+  if (error) throw new Error(`brandSpellings: ${error.message}`);
+
+  const wanted = new Set(brands.map(brandKey));
+  return [...new Set(data.map((r) => r.brand as string))].filter((b) => wanted.has(brandKey(b)));
+}
+
 async function queryProducts(params: ProductFilters): Promise<ProductPage> {
   const { locale, categorySlug, brands, inStock, onSale, priceMin, priceMax, ids } = params;
   const pageSize = params.pageSize ?? 24;
@@ -275,7 +295,7 @@ async function queryProducts(params: ProductFilters): Promise<ProductPage> {
     .order("price", { referencedTable: "variants", ascending: true });
 
   if (categoryIds) query = query.in("category_id", categoryIds);
-  if (brands?.length) query = query.in("brand", brands);
+  if (brands?.length) query = query.in("brand", await brandSpellings(supabase, brands));
   // Both apply to the same variant row: "in stock" + "on sale" means one variant
   // that is both, not one of each.
   if (inStock) query = query.gt("variants.stock_quantity", 0);
@@ -368,7 +388,13 @@ export async function getBrandsForCategory(categorySlug?: string): Promise<strin
   }
 
   const { data } = await query;
-  return [...new Set((data ?? []).map((r) => r.brand as string))].sort();
+  // One entry per brand, however many ways the products spell it. Capitals sort first, so
+  // "JBL" is the spelling shown rather than "jbl".
+  const byKey = new Map<string, string>();
+  for (const name of (data ?? []).map((r) => (r.brand as string).trim()).sort()) {
+    if (name && !byKey.has(brandKey(name))) byKey.set(brandKey(name), name);
+  }
+  return [...byKey.values()];
 }
 
 export async function getProductsAdmin(): Promise<ProductWithVariants[]> {

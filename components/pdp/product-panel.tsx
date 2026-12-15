@@ -49,6 +49,7 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   const tc = useTranslations("common");
   const tn = useTranslations("nav");
   const tCond = useTranslations("condition");
+  const tCat = useTranslations("category");
   const loc = locale as "en" | "ar";
 
   // Derive available selectors from variants
@@ -148,7 +149,7 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   return (
     <div className="flex flex-col gap-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
+      <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label={tCat("breadcrumb")}>
         <Link href="/" locale={loc} className="hover:text-text-primary hover:underline underline-offset-4">
           {tc("brand")}
         </Link>

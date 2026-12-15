@@ -33,6 +33,11 @@ export const LOGO_ZOOM = { min: 50, max: 200, step: 5, initial: 100 } as const;
 export const CHIPS_STYLES = ["icons", "names", "brands", "hidden"] as const;
 export type ChipsStyle = (typeof CHIPS_STYLES)[number];
 
+/** What makes two typed brand names the same brand: "jbl " is JBL. */
+export function brandKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
 /** Shown while the owner hasn't added brands of their own in the Builder. */
 const BUILT_IN_BRANDS = ["Apple", "Samsung", "Sony", "Google", "Dell", "Dyson", "Nintendo", "Bose"];
 
@@ -44,15 +49,14 @@ export interface BrandTile extends BrandOverride {
 /**
  * The tiles to show: the owner's list, or the built-in row when it is empty.
  *
- * The product filter matches the brand exactly, while names here are typed by hand: "jbl "
- * and "belkin" opened an empty page although the store sells JBL and Belkin. So each name is
- * matched to the store's own spelling, ignoring case and outer spaces.
+ * Names here are typed by hand ("jbl ", "belkin"), so each is matched to the store's own
+ * spelling for its link.
  */
 export function brandTiles(brands: BrandOverride[] | undefined, storeBrands: string[]): BrandTile[] {
   const list: BrandOverride[] = brands?.length ? brands : BUILT_IN_BRANDS.map((name) => ({ name }));
   return list.map((b) => {
     const name = b.name.trim();
-    const filter = storeBrands.find((s) => s.trim().toLowerCase() === name.toLowerCase()) ?? name;
+    const filter = storeBrands.find((s) => brandKey(s) === brandKey(name)) ?? name;
     return { ...b, name, filter };
   });
 }
