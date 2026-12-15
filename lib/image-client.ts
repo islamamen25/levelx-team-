@@ -37,7 +37,7 @@ const DEFAULT_MAX_KB = 500;
 const DEFAULT_BANNER_MAX_DIMENSION = 1920;
 
 type ResizeMode =
-  | { mode: "square"; side: number; maxKB: number }
+  | { mode: "square"; side: number; maxKB: number; transparent?: boolean }
   | { mode: "original"; maxDimension: number; maxKB: number };
 
 /**
@@ -45,7 +45,8 @@ type ResizeMode =
  * size and draw rectangle are computed:
  *   - "square": today's original behaviour — a white square canvas, the source scaled to
  *     fit *inside* it and centered (letterboxed), because a logo/icon tile is displayed at
- *     a fixed aspect ratio and needs a consistent, predictable frame.
+ *     a fixed aspect ratio and needs a consistent, predictable frame. With `transparent`
+ *     the canvas is left clear instead of white, so a cut-out stays a cut-out.
  *   - "original": no forced canvas shape — the source is scaled down (never up) so its
  *     longer edge fits the cap, and drawn at 0,0 with no padding. Squaring a wide photo
  *     bakes white bars into the file; a hero slide is rendered with `object-cover` at
@@ -81,7 +82,7 @@ async function toWebp(file: File, opts: ResizeMode): Promise<File> {
     throw new Error("Canvas unavailable");
   }
 
-  if (opts.mode === "square") {
+  if (opts.mode === "square" && !opts.transparent) {
     // White, not transparent: WebP keeps alpha, and a transparent PNG would show
     // the page background through the image on a dark card.
     ctx.fillStyle = "#ffffff";
@@ -103,12 +104,23 @@ async function toWebp(file: File, opts: ResizeMode): Promise<File> {
 }
 
 /** Square, white-background WebP. Never upscales — a 600px source stays 600px. For
-    logos, category-tile photos, and chip icons: assets shown at a fixed square frame. */
+    logos and chip icons: assets shown at a fixed square frame. */
 export async function toSquareWebp(file: File, opts: SquareWebpOptions = {}): Promise<File> {
   return toWebp(file, {
     mode:  "square",
     side:  opts.side  ?? DEFAULT_SIDE,
     maxKB: opts.maxKB ?? DEFAULT_MAX_KB,
+  });
+}
+
+/** Square WebP that keeps a transparent background, for category-tile photos: the tile's
+    own colour shows around the product. A photo that has a background keeps it. */
+export async function toCutoutWebp(file: File, opts: SquareWebpOptions = {}): Promise<File> {
+  return toWebp(file, {
+    mode:        "square",
+    side:        opts.side  ?? DEFAULT_SIDE,
+    maxKB:       opts.maxKB ?? DEFAULT_MAX_KB,
+    transparent: true,
   });
 }
 

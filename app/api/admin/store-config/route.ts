@@ -77,6 +77,7 @@ const SectionSchema = z.object({
   featured_surface: surfaceField,                // categories: the featured tile's background
   tile_sub_labels:  z.boolean().optional(),      // categories: sub line on every tile or none
   tile_layout:      z.enum(["featured", "uniform"]).optional(), // categories: big card, or all tiles alike
+  tile_background:  z.enum(["white", "light"]).optional(),      // categories: the ordinary tiles' background
   show_all_tile:    z.boolean().optional(),      // categories: the "All categories" tile
   surface:          surfaceField,                // newsletter: the card's background
   chips: z.array(z.object({

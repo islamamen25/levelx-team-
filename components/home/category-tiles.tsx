@@ -6,8 +6,7 @@ import { getCarouselCategories } from "@/lib/queries/categories";
 import { resolveIcon } from "@/lib/category-presentation";
 import { isRenderableImage } from "@/lib/images";
 import { cn } from "@/lib/utils";
-import { nearestSurface, type CategoryTileOverride, type SectionSurface, type TileFrame, type TileLayout } from "@/lib/store-config";
-import { DotX } from "@/components/home/dot-x";
+import { nearestSurface, type CategoryTileOverride, type SectionSurface, type TileBackground, type TileFrame, type TileLayout } from "@/lib/store-config";
 
 interface CategoryTilesProps {
   locale: string;
@@ -18,11 +17,15 @@ interface CategoryTilesProps {
   featuredSurface?: SectionSurface;
   /** Builder → Category tiles → Sub lines: every tile shows one, or none does. */
   showSubLabels?: boolean;
-  /** Builder → Category tiles → Layout. "uniform": every tile a light-grey square. */
+  /** Builder → Category tiles → Layout. "uniform" (default): every tile an equal square. */
   layout?: TileLayout;
+  /** Builder → Category tiles → Tile background: every tile without a colour of its own. */
+  background?: TileBackground;
   /** Builder → Category tiles → the "All categories" tile. Default shown. */
   showAllTile?: boolean;
 }
+
+type TileSurface = SectionSurface | TileBackground;
 
 interface Tile {
   slug:      string;
@@ -31,7 +34,7 @@ interface Tile {
   image?:    string;
   Icon:      LucideIcon;
   frame:     TileFrame;
-  surface:   SectionSurface;
+  surface:   TileSurface;
 }
 
 /** Enough for one featured card + five tiles + "All categories" to fill the lg 5×2
@@ -39,11 +42,19 @@ interface Tile {
 const MAX_TILES = 10;
 
 /**
- * Colours per tile background. Fixed sets — the Builder offers these three names, never
- * a free colour. Hover moves one step along the same scale (no filters, so a photo is
- * never tinted). #C9CCD2 (border-strong) for the sub line on Graphite: 11.5 : 1.
+ * Colours per tile background. Fixed sets — the Builder offers these names, never a free
+ * colour. Hover moves one step along the same scale (no filters, so a photo is never
+ * tinted). On white only the border moves: a grey fill would draw a white box around any
+ * photo that has a white background. #C9CCD2 (border-strong) for the sub line on
+ * Graphite: 11.5 : 1.
  */
-const SURFACE: Record<SectionSurface, { tile: string; groupHover: string; sub: string; badge: string }> = {
+const SURFACE: Record<TileSurface, { tile: string; groupHover: string; sub: string; badge: string }> = {
+  white: {
+    tile:       "border border-border-subtle bg-bg-primary text-text-primary hover:border-border-strong",
+    groupHover: "group-hover:border-border-strong",
+    sub:        "text-text-muted",
+    badge:      "bg-brand-graphite text-text-inverse",
+  },
   graphite: {
     tile:       "bg-brand-graphite text-text-inverse hover:bg-brand-steel",
     groupHover: "group-hover:bg-brand-steel",
@@ -77,6 +88,16 @@ function uniformCols(cells: number) {
   return "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5";
 }
 
+/** In the "uniform" layout the last tile widens where it would leave a gap beside it: an
+    odd number of tiles on a phone's two columns, and five tiles on a tablet's three. */
+function uniformCell(cells: number) {
+  return cn(
+    "aspect-square",
+    cells > 3 && "max-sm:last:odd:col-span-2 max-sm:last:odd:aspect-[2/1]",
+    cells === 5 && "sm:max-lg:last:col-span-2 sm:max-lg:last:aspect-auto",
+  );
+}
+
 /** Where a frame sits in the grid. `grid-flow-dense` on the list back-fills the gaps
     a wide tile leaves, so mixed frames still pack into full rows where they can. */
 const FRAME_CELL: Record<TileFrame, string> = {
@@ -90,8 +111,15 @@ const FRAME_CELL: Record<TileFrame, string> = {
 };
 
 /**
- * Category grid on the home page (2026-12; frames 2026-12-14; brand palette and fixed
- * backgrounds 2026-12-14).
+ * Category grid on the home page (2026-12; frames and fixed backgrounds 2026-12-14; equal
+ * white tiles by default 2026-12-15).
+ *
+ * Layout "uniform", the default: every category is the same square, white with a thin
+ * border (or light grey: Builder → Category tiles → Tile background), and the column count
+ * follows the number of tiles. Nothing is featured. Each tile's saved frame and background
+ * stay in the config, so switching layouts loses nothing.
+ *
+ * Layout "featured", when the owner picks it:
  *
  *   lg (5 cols), default frames      sm (3 cols)          base (2 cols)
  *   ┌───────────┬─────┬─────┬─────┐ ┌─────────────────┐  ┌───────────┐
@@ -100,30 +128,29 @@ const FRAME_CELL: Record<TileFrame, string> = {
  *   │           │  5  │  6  │ all │ │  2  │  3  │  4  │  │  2  │  3  │
  *   └───────────┴─────┴─────┴─────┘ │  5  │  6  │ all │  │ ... │ all │
  *
- * Each Builder tile picks its frame — square, rectangle (two cells wide), circle, or
+ * There each Builder tile picks its frame — square, rectangle (two cells wide), circle, or
  * featured (the big card with a badge) — and its background: Graphite, light grey or
  * neon. Unset, the featured tile takes the section's featured background (Graphite by
- * default: the product stands out next to either hero style) and the rest are light
- * grey. A tile with no frame saved keeps the old rule: first featured, rest square.
+ * default: the product stands out next to either hero style) and the rest take the tile
+ * background. A tile with no frame saved keeps the old rule: first featured, rest square.
  *
  * Each category appears once. A second tile for the same category is dropped: that is
  * how three "Car Accessories" tiles reached the home page in 2026-12 — the Builder's
  * "Add tile" pre-selected the alphabetically first category, and two tiles got their
  * photos without their category ever being changed. The Builder now flags duplicates.
  *
- * Photos are shown as they are — no blend modes or filters. Tiles want a cut-out
- * product on a transparent background; a photo on white shows as a white box.
+ * Photos are shown as they are — no blend modes or filters. A cut-out product on a
+ * transparent background suits every tile; a photo on white suits white tiles and shows as
+ * a white box on the others.
  *
- * Layout "uniform" (Builder → Category tiles → Layout, 2026-12-14) drops all of that:
- * every category is the same light-grey square, with no featured card, and the column
- * count follows the number of tiles. Each tile's saved frame and background stay in the
- * config, so switching back restores the grid. The "All categories" tile can be hidden.
+ * The "All categories" tile shows small photos of the first categories. It had the
+ * brand's dot-matrix X until 2026-12-15 (owner: it read as a cross). It can be hidden.
  *
  * Builder settings this grid does not read: the old section-wide tile shape, icon
  * colour and sub-label colour/size, and a tile's icon `accent_color`.
  */
 export async function CategoryTiles({
-  locale, tiles, featuredSurface, showSubLabels = false, layout = "featured", showAllTile = true,
+  locale, tiles, featuredSurface, showSubLabels = false, layout = "uniform", background = "white", showAllTile = true,
 }: CategoryTilesProps) {
   const [t, categories] = await Promise.all([
     getTranslations({ locale, namespace: "home" }),
@@ -132,8 +159,8 @@ export async function CategoryTiles({
 
   const uniform = layout === "uniform";
   const featuredBg = featuredSurface ?? "graphite";
-  const surfaceFor = (frame: TileFrame, saved?: SectionSurface, legacyHex?: string): SectionSurface =>
-    saved ?? nearestSurface(legacyHex) ?? (frame === "featured" ? featuredBg : "light");
+  const surfaceFor = (frame: TileFrame, saved?: SectionSurface, legacyHex?: string): TileSurface =>
+    saved ?? nearestSurface(legacyHex) ?? (frame === "featured" ? featuredBg : background);
 
   // A Builder tile whose category_slug no longer resolves (hidden or renamed since)
   // is dropped rather than rendered as a dead link; so is a repeat of a category.
@@ -151,7 +178,7 @@ export async function CategoryTiles({
       image:    isRenderableImage(tile.image_url) ? tile.image_url : undefined,
       Icon:     resolveIcon(category.icon),
       frame,
-      surface:  uniform ? "light" : surfaceFor(frame, tile.surface, tile.bg_color),
+      surface:  uniform ? background : surfaceFor(frame, tile.surface, tile.bg_color),
     }];
   });
 
@@ -167,6 +194,7 @@ export async function CategoryTiles({
   if (items.length === 0) return null;
 
   const loc = locale as "en" | "ar";
+  const cells = items.length + (showAllTile ? 1 : 0);
   // Sub lines are all or nothing: with the toggle on, a tile without its own line says
   // "Shop now", so every tile has the same two-line rhythm.
   const subFor = (tile: Tile) => (showSubLabels ? tile.sublabel || t("tileShopNow") : undefined);
@@ -188,25 +216,25 @@ export async function CategoryTiles({
           role="list"
           className={cn(
             "grid grid-flow-dense gap-3",
-            uniform ? uniformCols(items.length + (showAllTile ? 1 : 0)) : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
+            uniform ? uniformCols(cells) : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
           )}
         >
           {items.map((tile) => (
-            <li key={tile.slug} className={FRAME_CELL[tile.frame]}>
+            <li key={tile.slug} className={uniform ? uniformCell(cells) : FRAME_CELL[tile.frame]}>
               <TileLink tile={tile} sub={subFor(tile)} locale={loc} featuredBadge={t("featuredBadge")} />
             </li>
           ))}
 
-          {/* ── All categories — the brand's dot-matrix X ── */}
+          {/* ── All categories — small photos of the first ones ── */}
           {showAllTile && (
-          <li className="aspect-square">
+          <li className={uniform ? uniformCell(cells) : "aspect-square"}>
             <Link
               href="/categories"
               locale={loc}
-              className="flex h-full flex-col rounded-xl bg-bg-card p-4 text-text-primary transition-colors duration-200 hover:bg-bg-card-alt md:p-6"
+              className={cn("flex h-full flex-col rounded-xl p-4 transition-colors duration-200 md:p-6", SURFACE[background].tile)}
             >
               <span className="flex min-h-0 flex-1 items-center justify-center">
-                <DotX className="h-full max-h-28 w-auto" />
+                <CategoryCollage items={items} />
               </span>
               <span dir="auto" className="mt-3 line-clamp-2 font-heading text-sm font-bold leading-snug md:text-base">
                 {t("allCategories")}
@@ -222,6 +250,21 @@ export async function CategoryTiles({
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Four small category photos, two by two, for the "All categories" tile. With fewer than
+    four categories they repeat, so the square is always full. Decorative: the tile's own
+    text names the link. White cells, so photos on white and cut-outs look alike. */
+function CategoryCollage({ items }: { items: Tile[] }) {
+  return (
+    <span className="grid aspect-square h-full grid-cols-2 gap-1.5" aria-hidden>
+      {Array.from({ length: 4 }, (_, i) => (
+        <span key={i} className="relative overflow-hidden rounded-lg bg-bg-primary">
+          <TileVisual tile={items[i % items.length]} iconClass="size-6" sizes="80px" />
+        </span>
+      ))}
+    </span>
   );
 }
 

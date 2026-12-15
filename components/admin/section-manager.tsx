@@ -36,6 +36,7 @@ export interface PageSection {
   featured_surface?: SectionSurface;
   tile_sub_labels?:  boolean;
   tile_layout?:      "featured" | "uniform";
+  tile_background?:  "white" | "light";
   show_all_tile?:    boolean;
   surface?:     SectionSurface;
   slides?:      HeroSlideOverride[];

@@ -28,7 +28,8 @@ const SECTION_REGISTRY: Record<
       tiles={section.tiles}
       featuredSurface={sectionSurface(section.featured_surface)}
       showSubLabels={section.tile_sub_labels === true}
-      layout={section.tile_layout === "uniform" ? "uniform" : "featured"}
+      layout={section.tile_layout === "featured" ? "featured" : "uniform"}
+      background={section.tile_background === "light" ? "light" : "white"}
       showAllTile={section.show_all_tile !== false}
     />
   ),

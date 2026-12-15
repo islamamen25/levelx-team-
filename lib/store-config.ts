@@ -44,11 +44,12 @@ export interface CategoryTileOverride {
   /** LEGACY, not read since 2026-12: the old icon-badge colour. The Builder drops it on
       the next save. */
   accent_color?: string;
-  /** The tile's frame on the home page. Unset ⇒ the first tile is "featured" and the
-      rest are "square" — the layout before this option existed. */
+  /** The tile's frame, in the "featured" layout only. Unset ⇒ the first tile is
+      "featured" and the rest are "square" — the layout before this option existed. */
   frame?: TileFrame;
-  /** The tile's background, a fixed choice. Unset ⇒ a featured tile follows the
-      section's `featured_surface`; any other tile is "light". */
+  /** The tile's background, a fixed choice, in the "featured" layout only. Unset ⇒ a
+      featured tile follows the section's `featured_surface`; any other tile follows its
+      `tile_background`. */
   surface?: SectionSurface;
   /** LEGACY (2026-12-14, a few hours): a free hex background. Read as the nearest
       `surface` (nearestSurface) until the Builder next saves the section. */
@@ -113,6 +114,9 @@ export type HeroSlideLayout = "split" | "full";
 /** How the home page's category grid is laid out — see PageSection.tile_layout. */
 export type TileLayout = "featured" | "uniform";
 
+/** Background of the ordinary category tiles — see PageSection.tile_background. */
+export type TileBackground = "white" | "light";
+
 export interface HeroSlideOverride {
   layout?:               HeroSlideLayout;               // unset ⇒ "split"
   desktop_image_url:     string;                      // required — also mobile's fallback
@@ -149,10 +153,14 @@ export interface PageSection {
   tile_text_size?:  "sm" | "md" | "lg";
   /** `categories` section: background of the featured tile. Unset ⇒ "graphite". */
   featured_surface?: SectionSurface;
-  /** `categories` section: "featured" — each tile's own frame and background, one big
-      card standing out (the default); "uniform" — every category the same light-grey
-      square, whatever its tile says. Unset ⇒ "featured". */
+  /** `categories` section: "uniform" — every category the same square, whatever its tile
+      says (the default since 2026-12-15, owner decision); "featured" — each tile's own
+      frame and background, one big card standing out. Unset ⇒ "uniform". */
   tile_layout?: TileLayout;
+  /** `categories` section: background of the ordinary tiles. "white" — white with a thin
+      border, so a photo on a white background shows no box; "light" — light grey, for
+      cut-out photos. Unset ⇒ "white". */
+  tile_background?: TileBackground;
   /** `categories` section: the "All categories" tile at the end of the grid.
       Unset ⇒ shown. */
   show_all_tile?: boolean;

@@ -6,13 +6,13 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { toSquareWebp, toBannerWebp } from "@/lib/image-client";
+import { toSquareWebp, toCutoutWebp, toBannerWebp } from "@/lib/image-client";
 import { isRenderableImage } from "@/lib/images";
 import type { PageSection } from "@/components/admin/section-manager";
 import type {
   BrandOverride, CategoryTileOverride, TileFrame, FeaturedChipOverride,
   HeroSlideOverride, HeroSlideLayout, HeroDesktopAspectRatio, HeroMobileAspectRatio,
-  HeroVariant, HeroStandardBg, HeroNeonBg, TileLayout,
+  HeroVariant, HeroStandardBg, HeroNeonBg, TileLayout, TileBackground,
 } from "@/lib/store-config";
 // Runtime helpers come from the client-safe module: lib/store-config.ts holds a
 // "use cache" function and cannot be bundled into this client component.
@@ -91,8 +91,14 @@ const FRAME_OPTIONS: { value: TileFrame; label: string; hint: string }[] = [
 
 /** The category grid's overall layout (PageSection.tile_layout). */
 const TILE_LAYOUT_OPTIONS: { value: TileLayout; label: string; hint: string }[] = [
+  { value: "uniform",  label: "All tiles the same",   hint: "Equal squares. Default" },
   { value: "featured", label: "With a featured tile", hint: "One big card stands out" },
-  { value: "uniform",  label: "All tiles the same",   hint: "Equal light-grey squares" },
+];
+
+/** The ordinary tiles' background (PageSection.tile_background). */
+const TILE_BG_OPTIONS: { value: TileBackground; label: string; hint: string; sample: string }[] = [
+  { value: "white", label: "White",      hint: "Thin grey border. Default", sample: "#FFFFFF" },
+  { value: "light", label: "Light grey", hint: "For cut-out photos",        sample: "#F5F5F6" },
 ];
 
 /* ── Backgrounds: named choices only, never a free colour (brand rule, 2026-12-14) ── */
@@ -124,7 +130,7 @@ const FEATURED_SURFACES: { value: SectionSurface; label: string; hint: string }[
 ];
 
 /** One tile's background. "Default" = unset: the featured background for a featured
-    tile, light grey for the rest. */
+    tile, the section's tile background for the rest. */
 const TILE_SURFACES: { value: SectionSurface | undefined; label: string }[] = [
   { value: undefined,  label: "Default" },
   { value: "graphite", label: "Graphite" },
@@ -327,7 +333,7 @@ export function ImageField({
       icons shown at a fixed frame. "banner": keeps the source's own aspect ratio, for
       the Hero slider's full-bleed images — squaring one of those would bake white
       letterbox bars into the file that then get cropped into, not trimmed away. */
-  uploadMode?: "square" | "banner";
+  uploadMode?: "square" | "cutout" | "banner";
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError]         = useState("");
@@ -340,7 +346,8 @@ export function ImageField({
     setUploading(true);
     setError("");
     try {
-      const webp = uploadMode === "banner" ? await toBannerWebp(file) : await toSquareWebp(file);
+      const toWebp = { square: toSquareWebp, cutout: toCutoutWebp, banner: toBannerWebp }[uploadMode];
+      const webp = await toWebp(file);
       const body = new FormData();
       body.append("slug", slugHint);
       body.append("files", webp);
@@ -458,7 +465,8 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
   const [surface, setSurface] = useState<SectionSurface>(section.surface ?? "graphite");
   const [featuredSurface, setFeaturedSurface] = useState<SectionSurface>(section.featured_surface ?? "graphite");
   const [subLabels, setSubLabels] = useState<boolean>(section.tile_sub_labels === true);
-  const [tileLayout, setTileLayout] = useState<TileLayout>(section.tile_layout ?? "featured");
+  const [tileLayout, setTileLayout] = useState<TileLayout>(section.tile_layout ?? "uniform");
+  const [tileBackground, setTileBackground] = useState<TileBackground>(section.tile_background ?? "white");
   const [showAllTile, setShowAllTile] = useState<boolean>(section.show_all_tile !== false);
   const uniform = tileLayout === "uniform";
 
@@ -535,6 +543,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
       // Tiles keep their own frame and background in "uniform" too, so switching back
       // restores the grid exactly as it was.
       patch.tile_layout       = tileLayout;
+      patch.tile_background   = tileBackground;
       patch.show_all_tile     = showAllTile;
       patch.tile_shape        = undefined;
       patch.tile_accent_color = undefined;
@@ -743,14 +752,29 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                 <ChoicePicker
                   options={TILE_LAYOUT_OPTIONS}
                   value={tileLayout}
-                  defaultValue="featured"
+                  defaultValue="uniform"
                   onChange={setTileLayout}
                 />
                 <p className="text-[10px] leading-snug text-[var(--color-slate)]">
                   {uniform
-                    ? "Every category is the same light-grey square, with no featured card. Each tile's own frame and background below are kept but not used — switch back to bring them back."
+                    ? "Every category is the same square, with no featured card. Each tile's own frame and background below are kept but not used — switch back to bring them back."
                     : "Each tile picks its frame and background from a fixed set. The big \"Featured\" card is optional — give no tile that frame and there is none."}
                   {" "}Each category can have one tile.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--color-ceramic)]">Tile background</span>
+                <ChoicePicker
+                  options={TILE_BG_OPTIONS}
+                  value={tileBackground}
+                  defaultValue="white"
+                  onChange={setTileBackground}
+                />
+                <p className="text-[10px] leading-snug text-[var(--color-slate)]">
+                  {tileBackground === "white"
+                    ? "Works with any photo: cut-outs, and photos on a white background."
+                    : "Use cut-out photos with a transparent background. A photo on white shows as a white box on the grey."}
                 </p>
               </div>
 
@@ -780,7 +804,8 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                     Show the &quot;All categories&quot; tile
                   </span>
                   <span className="block text-[10px] leading-snug text-[var(--color-slate)]">
-                    The last tile, with the dotted X, links to the page listing every category.
+                    The last tile, with small photos of your categories, links to the page
+                    listing every category.
                   </span>
                 </span>
               </label>
@@ -935,7 +960,7 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                             })}
                           </div>
                           <p className="text-[10px] text-gray-400">
-                            Default: the featured background above for a featured tile, light grey for the rest.
+                            Default: the featured background above for a featured tile, the tile background for the rest.
                           </p>
                           {effective === "lime" && neonTiles > 1 && (
                             <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
@@ -949,10 +974,11 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
                           value={tile.image_url}
                           onChange={(url) => updateTile(i, { image_url: url })}
                           slugHint="storefront-categories"
+                          uploadMode="cutout"
                         />
                         <p className="text-[10px] leading-snug text-gray-400">
-                          Use a cut-out product image, transparent background. A photo on white shows
-                          as a white box on the tile.
+                          Best: one product cut out on a transparent background. The upload keeps it
+                          transparent. A photo on white suits white tiles only.
                         </p>
                       </div>
                     );
