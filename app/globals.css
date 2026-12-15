@@ -64,7 +64,7 @@
   --color-text-on-lime:   oklch(0.190 0.005 248.1);  /* #121416  the ONLY text colour on neon */
 
   /* ── Signal Neon: the Signal Neon hero, small touches (rules 1 and 2 above) ── */
-  --color-accent-lime:        oklch(0.892 0.214 123.2); /* #C1F11D  Graphite on it 14.0 : 1 */
+  --color-accent-lime:        oklch(0.8925 0.2143 123.2); /* #C1F11D  Graphite on it 14.0 : 1 */
   --color-accent-lime-hover:  oklch(0.839 0.200 123.2); /* #B2DE1F  11.7 : 1 */
   --color-accent-lime-active: oklch(0.792 0.195 123.4); /* #A3CE00  10.0 : 1 */
 
@@ -78,7 +78,7 @@
 
   /* ── Discount / product badges (components/ui/discount-badge.tsx) ── */
   --color-badge:    oklch(0.190 0.005 248.1);  /* #121416  default badge fill */
-  --color-on-badge: oklch(0.892 0.214 123.2);  /* #C1F11D  badge text on Graphite */
+  --color-on-badge: oklch(0.8925 0.2143 123.2);  /* #C1F11D  badge text on Graphite */
 
   /* ── Status: short text and small icons only ── */
   --color-status-success: oklch(0.514 0.117 153.6);  /* #1E7A46  5.35 : 1 on white */
