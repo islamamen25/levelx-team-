@@ -48,7 +48,9 @@ const SURFACE: Record<SectionSurface, { tile: string; groupHover: string; sub: s
     tile:       "bg-brand-graphite text-text-inverse hover:bg-brand-steel",
     groupHover: "group-hover:bg-brand-steel",
     sub:        "text-border-strong",
-    badge:      "bg-accent-lime text-text-on-lime",
+    // Neon text on Steel (10 : 1), not a neon fill: this tile can share the screen with the
+    // neon hero, and only one static neon surface is allowed there.
+    badge:      "bg-brand-steel text-on-badge",
   },
   light: {
     tile:       "bg-bg-card text-text-primary hover:bg-bg-card-alt",
