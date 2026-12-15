@@ -295,7 +295,11 @@ async function queryProducts(params: ProductFilters): Promise<ProductPage> {
     .order("price", { referencedTable: "variants", ascending: true });
 
   if (categoryIds) query = query.in("category_id", categoryIds);
-  if (brands?.length) query = query.in("brand", await brandSpellings(supabase, brands));
+  if (brands?.length) {
+    // Quoted by hand: .in() leaves " JBL" bare, and the API then drops the leading space.
+    const spellings = (await brandSpellings(supabase, brands)).map((b) => JSON.stringify(b));
+    query = query.filter("brand", "in", `(${spellings.join(",")})`);
+  }
   // Both apply to the same variant row: "in stock" + "on sale" means one variant
   // that is both, not one of each.
   if (inStock) query = query.gt("variants.stock_quantity", 0);

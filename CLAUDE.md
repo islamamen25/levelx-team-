@@ -83,6 +83,7 @@ No test runner is configured.
 | `/[locale]/products` · `/products/[slug]` | PLP · PDP |
 | `/[locale]/category/[slug]` | category listing |
 | `/[locale]/checkout` | COD checkout |
+| `/[locale]/returns` · `/privacy` | policy pages. Their text is in `lib/policies.ts`; the footer's contact details are in `lib/contact.ts` |
 | `/[locale]/login` · `/reset-password` | auth |
 
 ### Routes — admin (all under `(admin)`, guarded by `(admin)/layout.tsx`)
@@ -284,6 +285,15 @@ success screen.
   2. **Price integrity** — the client sends `variant_id` + `qty` only. Prices, VAT and
      total are read from `variants` and computed server-side, so a tampered payload
      cannot set its own price.
+- **Stock** (migration `0013`): the RPC locks the variant rows, re-checks the stock and
+  lowers `stock_quantity` in the same transaction. A shortage raises `Insufficient stock…`
+  with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
+  can name the item. Cancelling an order does **not** put the stock back.
+- **New-order email** (migration `0014` + `supabase/functions/new-order-alert`): setup steps
+  are in that folder's README. ⚠️ On 2026-12-15 neither migration had been applied and the
+  function was not deployed — check the live project before relying on them.
+- **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
+  mobiles only, stored as `01XXXXXXXXX`.
 - **VAT is 14%** (Egypt). It is defined twice on purpose — `VAT_RATE` in
   `components/checkout/checkout-form.tsx` for display, and `v_vat_rate` inside the RPC
   as the authoritative figure. **Change both together.**
