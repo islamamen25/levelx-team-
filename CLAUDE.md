@@ -285,12 +285,12 @@ success screen.
   2. **Price integrity** — the client sends `variant_id` + `qty` only. Prices, VAT and
      total are read from `variants` and computed server-side, so a tampered payload
      cannot set its own price.
-- **Stock** (migration `0013`): the RPC locks the variant rows, re-checks the stock and
+- **Stock** (migration `0013`, live since 2026-12-15): the RPC locks the variant rows, re-checks the stock and
   lowers `stock_quantity` in the same transaction. A shortage raises `Insufficient stock…`
   with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
   can name the item. Cancelling an order does **not** put the stock back.
 - **New-order email** (migration `0014` + `supabase/functions/new-order-alert`): setup steps
-  are in that folder's README. ⚠️ On 2026-12-15 neither migration had been applied and the
+  are in that folder's README. ⚠️ On 2026-12-15 `0014` had not been applied and the
   function was not deployed — check the live project before relying on them.
 - **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
   mobiles only, stored as `01XXXXXXXXX`.
