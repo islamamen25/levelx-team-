@@ -39,6 +39,9 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  // Customer videos play from our own storage; blob: is the Builder taking
+  // a still picture from a video it is uploading (lib/admin-upload.ts).
+  `media-src 'self' blob: ${supabaseOrigin} https://*.supabase.co`,
   `connect-src 'self' ${supabaseOrigin} https://*.supabase.co`,
   "frame-ancestors 'none'",
   "base-uri 'self'",

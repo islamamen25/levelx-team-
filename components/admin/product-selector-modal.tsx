@@ -16,6 +16,8 @@ interface ProductSelectorModalProps {
   sectionLabel:    string;
   initialSelected: string[];
   onConfirm:       (ids: string[]) => void;
+  /** One product at most: picking another replaces the first. */
+  single?:         boolean;
 }
 
 export function ProductSelectorModal({
@@ -24,6 +26,7 @@ export function ProductSelectorModal({
   sectionLabel,
   initialSelected,
   onConfirm,
+  single = false,
 }: ProductSelectorModalProps) {
   const [query,    setQuery]    = useState("");
   const [products, setProducts] = useState<SearchProduct[]>([]);
@@ -62,7 +65,7 @@ export function ProductSelectorModal({
 
   const toggle = (id: string) => {
     setSelected((prev) => {
-      const next = new Set(prev);
+      const next = new Set(single && !prev.has(id) ? [] : prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
@@ -84,7 +87,7 @@ export function ProductSelectorModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>
             <h3 className="text-sm font-bold text-[var(--color-ceramic)]">
-              Select Products
+              {single ? "Select a product" : "Select Products"}
             </h3>
             <p className="text-xs text-[var(--color-slate)] mt-0.5">
               for <span className="font-semibold text-[var(--color-ceramic)]">{sectionLabel}</span>

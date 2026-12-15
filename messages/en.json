@@ -82,7 +82,15 @@
     "featuredBadge": "Featured",
     "allCategories": "All categories",
     "allCategoriesSub": "Browse the full catalog",
-    "tileShopNow": "Shop now"
+    "tileShopNow": "Shop now",
+    "storiesTitle": "What our customers say",
+    "stories": {
+      "playNamed": "Play {name}'s video",
+      "play": "Play the video",
+      "previous": "Previous",
+      "next": "Next",
+      "rating": "Rated {rating} out of 5"
+    }
   },
   "featured": {
     "label": "Staff picks",

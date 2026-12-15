@@ -201,6 +201,25 @@ current product became uneditable.
 > so the messages looked broken when they were fine. Any script that exercises project
 > schemas must sit **inside** the repo or it may silently test a different library version.
 
+### S. Optional home sections — two cards, customer videos, big banner *(2026-12-15)*
+Builder → Section Manager → **Add Section** used to add a name that rendered nothing. It now
+offers three kinds, each addable more than once, and each can be moved, hidden or deleted.
+A section (or a card) with no content renders nothing.
+
+- **Data:** in `store_configuration.layout`, as `{id: "<type>-<random>", type, …}`. No new
+  table. Shapes, limits and the "is it empty?" rule: `lib/promo.ts`. A text filled in one
+  language only is shown on both.
+- **Videos:** public bucket `customer-videos` (migration `0012`, applied live 2026-12-15),
+  15 MB, MP4/WebM, admin-only INSERT. The browser uploads straight to Storage with a signed
+  URL from `api/admin/upload-video`, because a Vercel function can't receive more than 4.5 MB.
+  iPhone HEVC is refused: many browsers can't play it. Nothing is downloaded until the
+  visitor presses play.
+- **Storage budget (free plan):** 1 GB stored and 5 GB of downloads a month. Deleting a
+  customer or a section does not delete its files from Storage.
+- **Verified** on the `levelx-test` database: add, fill, save, hide, delete, play, refuse
+  (.mov, HEVC, 16 MB, anonymous), ar/en, phone and desktop. Not yet saved from the live
+  dashboard.
+
 ### O. n8n — product import pipeline is RETIRED AND STOPPED *(updated 2026-08-03)*
 Product data is now generated via **cowork** and written **straight to Supabase**.
 The write contract is [`COWORK.md`](COWORK.md). Do not use n8n for product data.

@@ -6,6 +6,7 @@
  * Query params:
  *   q         — search string (name / brand)
  *   category  — filter by category_id (UUID)
+ *   ids       — only these products, comma-separated (names of products already picked)
  *   limit     — max results (default 50)
  */
 
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const q        = (searchParams.get("q") ?? "").trim();
   const category = searchParams.get("category") ?? "";
+  const ids      = (searchParams.get("ids") ?? "").split(",").filter(Boolean);
   const limit    = Math.min(100, parseInt(searchParams.get("limit") ?? "50"));
 
   let query = supabase
@@ -41,6 +43,7 @@ export async function GET(req: NextRequest) {
 
   if (q)        query = query.or(`name.ilike.%${q}%,brand.ilike.%${q}%`);
   if (category) query = query.eq("category_id", category);
+  if (ids.length) query = query.in("id", ids);
 
   const { data, error } = await query;
 

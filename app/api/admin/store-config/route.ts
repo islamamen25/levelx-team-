@@ -5,6 +5,8 @@ import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { isRenderableImage } from "@/lib/images";
 import { HERO_TEXT_LIMITS } from "@/lib/hero";
+import { MAX_PROMO_CARDS, MAX_STORIES, PROMO_KINDS, PROMO_TEXT_LIMITS, STORY_TEXT_LIMITS } from "@/lib/promo";
+import { isStoreVideo } from "@/lib/videos";
 
 const RL_READ  = { limit: 30, windowMs: 60_000 } as const;
 const RL_WRITE = { limit: 10, windowMs: 60_000 } as const;
@@ -45,8 +47,37 @@ const heroText = (field: keyof typeof HERO_TEXT_LIMITS) => z.string().max(HERO_T
 // Named backgrounds only — the Builder offers no free colours (lib/store-config.ts).
 const surfaceField = z.enum(["graphite", "light", "lime"]).optional();
 
+// The optional sections added in the Builder (lib/promo.ts).
+const promoText = (field: keyof typeof PROMO_TEXT_LIMITS) => z.string().max(PROMO_TEXT_LIMITS[field]).optional();
+const storyText = (field: keyof typeof STORY_TEXT_LIMITS) => z.string().max(STORY_TEXT_LIMITS[field]).optional();
+
+const PromoSchema = z.object({
+  image_url:      imageField,
+  image_fit:      z.enum(["contain", "cover"]).optional(),
+  surface:        surfaceField,
+  heading_ar:     promoText("heading"),
+  heading_en:     promoText("heading"),
+  description_ar: promoText("description"),
+  description_en: promoText("description"),
+  cta_label_ar:   promoText("cta_label"),
+  cta_label_en:   promoText("cta_label"),
+  href:           internalPathField,
+});
+
+const StorySchema = z.object({
+  video_url:  z.string().refine(isStoreVideo, "Only videos uploaded here can be shown").optional(),
+  poster_url: imageField,
+  name:       storyText("name"),
+  quote_ar:   storyText("quote"),
+  quote_en:   storyText("quote"),
+  rating:     z.number().int().min(1).max(5).optional(),
+  product_id: z.string().min(1).optional(),
+});
+
+// Zod drops keys it doesn't know, so a PageSection field missing here is lost on save.
 const SectionSchema = z.object({
   id:          z.string().min(1),
+  type:        z.enum(PROMO_KINDS).optional(),
   label:       z.string().min(1),
   visible:     z.boolean(),
   order:       z.number().int().nonnegative(),
@@ -115,6 +146,11 @@ const SectionSchema = z.object({
     neon_bg:              z.enum(["signal", "volt", "soft"]).optional(),
   })).optional(),                                // hero: overrides the built-in slides
   hero_variant:     z.enum(["standard", "neon"]).optional(),    // hero: unset ⇒ "standard"
+  cards:            z.array(PromoSchema).max(MAX_PROMO_CARDS).optional(),
+  banner:           PromoSchema.optional(),
+  stories:          z.array(StorySchema).max(MAX_STORIES).optional(),
+  title_ar:         storyText("title"),
+  title_en:         storyText("title"),
 });
 
 // Delivery-fee rules. `fee` is the base charge; `free_over` the subtotal at which

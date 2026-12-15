@@ -82,7 +82,15 @@
     "featuredBadge": "مميّز",
     "allCategories": "كل الفئات",
     "allCategoriesSub": "تصفّح الكتالوج كاملاً",
-    "tileShopNow": "تسوّق الآن"
+    "tileShopNow": "تسوّق الآن",
+    "storiesTitle": "عملاؤنا بيقولوا إيه",
+    "stories": {
+      "playNamed": "شغّل فيديو {name}",
+      "play": "شغّل الفيديو",
+      "previous": "السابق",
+      "next": "التالي",
+      "rating": "التقييم {rating} من 5"
+    }
   },
   "featured": {
     "label": "اختيارات الفريق",

@@ -6,10 +6,11 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductSelectorModal } from "@/components/admin/product-selector-modal";
 import { SectionContentEditor } from "@/components/admin/section-content-editor";
+import { PromoSectionEditor } from "@/components/admin/promo-section-editor";
+import { isEmptyPromoSection, type CustomerStory, type PromoContent, type PromoKind } from "@/lib/promo";
 import type {
   BrandOverride, CategoryTileOverride, TileShape, FeaturedChipOverride, HeroSlideOverride, HeroVariant, SectionSurface,
 } from "@/lib/store-config";
@@ -21,6 +22,8 @@ import type {
 // two independently of that.
 export interface PageSection {
   id:           string;
+  /** Only on sections added here; their id is just a unique key (lib/promo.ts). */
+  type?:        PromoKind;
   label:        string;
   visible:      boolean;
   order:        number;
@@ -43,6 +46,11 @@ export interface PageSection {
   surface?:     SectionSurface;
   slides?:      HeroSlideOverride[];
   hero_variant?: HeroVariant;
+  cards?:       PromoContent[];
+  banner?:      PromoContent;
+  stories?:     CustomerStory[];
+  title_ar?:    string;
+  title_en?:    string;
 }
 
 // Sections that are pure layout — no product selection needed. "brands" used to be
@@ -66,7 +74,17 @@ const SECTION_META: Record<string, { emoji: string; color: string }> = {
   trust:       { emoji: "🛡️",  color: "bg-teal-50 text-teal-600 border-teal-100" },
   flash_deals: { emoji: "⚡",  color: "bg-orange-50 text-orange-600 border-orange-100" },
   apple:       { emoji: "🍎",  color: "bg-gray-50 text-gray-600 border-gray-100" },
+  cards:       { emoji: "🪟",  color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
+  videos:      { emoji: "🎬",  color: "bg-rose-50 text-rose-600 border-rose-100" },
+  banner:      { emoji: "📣",  color: "bg-lime-50 text-lime-600 border-lime-100" },
 };
+
+/** What "Add Section" offers. `shape` draws the layout: each entry is one block's width. */
+const ADDABLE: { kind: PromoKind; label: string; hint: string; shape: string[] }[] = [
+  { kind: "cards",  label: "Two cards",       hint: "Side by side on computers, stacked on phones. Image, text and a button each.", shape: ["w-7", "w-7"] },
+  { kind: "videos", label: "Customer videos", hint: "A row of videos or photos from customers, with their words and the product they bought.", shape: ["w-4", "w-4", "w-4"] },
+  { kind: "banner", label: "Big banner",      hint: "One wide block, half text and half image. On phones the text goes under the image.", shape: ["w-15"] },
+];
 
 const DEFAULT_META = { emoji: "📄", color: "bg-gray-50 text-gray-600 border-gray-100" };
 
@@ -78,8 +96,6 @@ interface SectionManagerProps {
 
 export function SectionManager({ value, onChange }: SectionManagerProps) {
   const [addOpen,      setAddOpen]      = useState(false);
-  const [newLabel,     setNewLabel]     = useState("");
-  const [newId,        setNewId]        = useState("");
   const [deleteIdx,    setDeleteIdx]    = useState<number | null>(null);
   // Product selector state
   const [selectorIdx,  setSelectorIdx]  = useState<number | null>(null);
@@ -109,20 +125,23 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
     onChange(reindex(list));
   };
 
-  // ── Add custom section ─────────────────────────────────────────────────────
-  const addSection = () => {
-    if (!newLabel.trim()) return;
-    const id = newId.trim() || newLabel.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+  // ── Add one of the optional sections ──────────────────────────────────────
+  // It goes above the newsletter, not below the page's closing sections, and its editor
+  // opens at once: an empty section doesn't show on the site.
+  const addSection = ({ kind, label }: { kind: PromoKind; label: string }) => {
+    const same = sorted.filter((s) => s.type === kind).length;
     const newSection: PageSection = {
-      id,
-      label:   newLabel.trim(),
+      id:      `${kind}-${crypto.randomUUID().slice(0, 8)}`,
+      type:    kind,
+      label:   same === 0 ? label : `${label} ${same + 1}`,
       visible: true,
-      order:   sorted.length,
+      order:   0, // set by reindex
     };
-    onChange([...value, newSection]);
-    setNewLabel("");
-    setNewId("");
+    const newsletterAt = sorted.findIndex((s) => s.id === "newsletter");
+    const at = newsletterAt === -1 ? sorted.length : newsletterAt;
+    onChange(reindex([...sorted.slice(0, at), newSection, ...sorted.slice(at)]));
     setAddOpen(false);
+    setContentIdx(at);
   };
 
   // ── Update product_ids for a section ─────────────────────────────────────
@@ -171,7 +190,7 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
       {/* Section list */}
       <div className="space-y-2">
         {sorted.map((section, idx) => {
-          const meta = SECTION_META[section.id] ?? DEFAULT_META;
+          const meta = SECTION_META[section.type ?? section.id] ?? DEFAULT_META;
           const isFirst = idx === 0;
           const isLast  = idx === sorted.length - 1;
 
@@ -207,7 +226,7 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
                     id: {section.id}
                   </p>
                   {/* Product count pill — only for product sections */}
-                  {!LAYOUT_ONLY.has(section.id) && (section.product_ids?.length ?? 0) > 0 && (
+                  {!section.type && !LAYOUT_ONLY.has(section.id) && (section.product_ids?.length ?? 0) > 0 && (
                     <span className="text-[10px] font-semibold text-[var(--color-action)]">
                       · {section.product_ids!.length} product{section.product_ids!.length !== 1 ? "s" : ""}
                     </span>
@@ -219,11 +238,16 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
                       · icons &amp; names: Categories
                     </span>
                   )}
+                  {isEmptyPromoSection(section) && (
+                    <span className="text-[10px] font-semibold text-amber-700">
+                      · empty, so it isn&apos;t on the site yet
+                    </span>
+                  )}
                 </div>
               </div>
 
               {/* Edit content button — image / brands / tiles, for sections that have any */}
-              {HAS_CONTENT_EDITOR.has(section.id) && (
+              {(section.type || HAS_CONTENT_EDITOR.has(section.id)) && (
                 <button
                   onClick={() => setContentIdx(idx)}
                   className="shrink-0 flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-slate)] transition-all hover:border-[var(--color-action)] hover:text-[var(--color-action)]"
@@ -234,7 +258,7 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
               )}
 
               {/* Product selector button — only for product-based sections */}
-              {!LAYOUT_ONLY.has(section.id) && (
+              {!section.type && !LAYOUT_ONLY.has(section.id) && (
                 <button
                   onClick={() => setSelectorIdx(idx)}
                   className={[
@@ -291,11 +315,13 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
                     ? <Eye className="h-3.5 w-3.5" />
                     : <EyeOff className="h-3.5 w-3.5" />}
                 </button>
-                {/* Delete (only custom sections can be deleted) */}
-                {!SECTION_META[section.id] && (
+                {/* Delete (only added sections; the built-in ones can be hidden) */}
+                {(section.type || !SECTION_META[section.id]) && (
                   <button
                     onClick={() => setDeleteIdx(idx)}
-                    className="rounded-lg p-1.5 hover:bg-red-50 transition-colors text-gray-200 hover:text-red-500">
+                    title="Delete section"
+                    aria-label={`Delete ${section.label}`}
+                    className="rounded-lg p-1.5 hover:bg-red-50 transition-colors text-gray-400 hover:text-red-500">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -324,43 +350,34 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
         <DialogContent className="max-w-sm rounded-2xl border-gray-100 p-6 gap-0">
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[var(--color-ceramic)]">Add Custom Section</h3>
+              <h3 className="text-base font-bold text-[var(--color-ceramic)]">Add a section</h3>
               <p className="text-xs text-[var(--color-slate)] mt-0.5">
-                Create a new home page section slot
+                You can add the same kind more than once, then move, hide or delete it.
               </p>
             </div>
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--color-ceramic)]">Section Label *</label>
-                <Input
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  placeholder='e.g. "Flash Deals"'
-                  className="h-9 text-sm border-gray-100"
-                  onKeyDown={(e) => e.key === "Enter" && addSection()}
-                  autoFocus
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--color-ceramic)]">
-                  Section ID <span className="text-gray-300 font-normal">(auto-generated)</span>
-                </label>
-                <Input
-                  value={newId || newLabel.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "")}
-                  onChange={(e) => setNewId(e.target.value)}
-                  placeholder="flash_deals"
-                  className="h-9 text-sm font-mono border-gray-100"
-                />
-              </div>
+            <div className="space-y-2">
+              {ADDABLE.map((option) => (
+                <button
+                  key={option.kind}
+                  type="button"
+                  onClick={() => addSection(option)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-gray-200 p-3 text-start transition-colors hover:border-[var(--color-action)]"
+                >
+                  <span className="flex h-12 w-18 shrink-0 items-center justify-center gap-1 rounded-lg bg-[var(--color-obsidian)]" aria-hidden>
+                    {option.shape.map((width, i) => (
+                      <span key={i} className={`h-8 rounded border border-gray-300 bg-white ${width}`} />
+                    ))}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-[var(--color-ceramic)]">{option.label}</span>
+                    <span className="block text-[11px] leading-snug text-[var(--color-slate)]">{option.hint}</span>
+                  </span>
+                </button>
+              ))}
             </div>
-            <div className="flex gap-2 pt-1">
-              <Button variant="outline" onClick={() => setAddOpen(false)}
-                className="flex-1 h-9 border-gray-100 text-sm">Cancel</Button>
-              <Button onClick={addSection} disabled={!newLabel.trim()}
-                className="flex-1 h-9 bg-[var(--color-ceramic)] text-white text-sm hover:bg-[var(--color-ceramic)]/90">
-                Add Section
-              </Button>
-            </div>
+            <Button variant="outline" onClick={() => setAddOpen(false)} className="h-9 w-full border-gray-100 text-sm">
+              Cancel
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -380,7 +397,14 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
       )}
 
       {/* ── Content Editor (image / brands / tiles) ── */}
-      {contentIdx !== null && sorted[contentIdx] && (
+      {contentIdx !== null && sorted[contentIdx]?.type && (
+        <PromoSectionEditor
+          section={sorted[contentIdx]}
+          onClose={() => setContentIdx(null)}
+          onConfirm={(patch) => updateContent(contentIdx, patch)}
+        />
+      )}
+      {contentIdx !== null && sorted[contentIdx] && !sorted[contentIdx].type && (
         <SectionContentEditor
           open={contentIdx !== null}
           onClose={() => setContentIdx(null)}
@@ -401,7 +425,8 @@ export function SectionManager({ value, onChange }: SectionManagerProps) {
               <p className="text-sm text-[var(--color-slate)] mt-1">
                 This will remove{" "}
                 <strong>{deleteIdx !== null ? sorted[deleteIdx]?.label : ""}</strong>{" "}
-                from the layout. You can re-add it later.
+                with its texts and images. To keep them for later, hide it with the eye
+                instead.
               </p>
             </div>
             <div className="flex gap-2">

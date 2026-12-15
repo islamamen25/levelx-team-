@@ -25,6 +25,7 @@ export {
   type CartButtonStyle, type SavedCartButton, type SectionSurface,
 } from "./surfaces";
 import { CART_BUTTON_VARS, cartButtonStyle, type SavedCartButton, type SectionSurface } from "./surfaces";
+import type { CustomerStory, PromoContent, PromoKind } from "./promo";
 
 /** One row in the Builder's "Brands" editor (`brands` section only). */
 export interface BrandOverride {
@@ -138,6 +139,9 @@ export interface HeroSlideOverride {
 
 export interface PageSection {
   id:          string;
+  /** Set on the optional sections added in the Builder (lib/promo.ts), whose `id` is only
+      a unique key. Unset on the built-in sections: there the id is the kind. */
+  type?:       PromoKind;
   label:       string;
   visible:     boolean;
   order:       number;
@@ -179,6 +183,11 @@ export interface PageSection {
   show_chips_mobile?: boolean;
   slides?:      HeroSlideOverride[];     // `hero` section: overrides the built-in 3 photos
   hero_variant?: HeroVariant;            // `hero` section: unset ⇒ "standard"
+  cards?:       PromoContent[];          // type "cards": up to two, side by side
+  banner?:      PromoContent;            // type "banner"
+  stories?:     CustomerStory[];         // type "videos"
+  title_ar?:    string;                  // type "videos": the heading above the row;
+  title_en?:    string;                  //   both unset ⇒ messages/*.json home.storiesTitle
 }
 
 export interface StoreConfig {

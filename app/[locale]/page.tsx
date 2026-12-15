@@ -7,6 +7,8 @@ import { Bestsellers }    from "@/components/home/bestsellers";
 import { TopBrands }      from "@/components/home/top-brands";
 import { Newsletter }     from "@/components/home/newsletter";
 import { TrustBanner }    from "@/components/home/trust-banner";
+import { PromoBanner, PromoCards } from "@/components/home/promo";
+import { CustomerStories } from "@/components/home/customer-stories";
 import { getStoreConfig, sectionSurface, type PageSection } from "@/lib/store-config";
 
 type Props = {
@@ -59,6 +61,19 @@ const SECTION_REGISTRY: Record<
     <Newsletter locale={locale} surface={sectionSurface(section.surface)} />
   ),
   trust:       ({ locale }) => <TrustBanner locale={locale} />,
+  // Optional sections, added in the Builder and keyed by `type` (lib/promo.ts). Each can
+  // appear more than once, and renders nothing while it has no content.
+  cards:       ({ locale, section }) => <PromoCards locale={locale} cards={section.cards} />,
+  banner:      ({ locale, section }) => <PromoBanner locale={locale} banner={section.banner} />,
+  videos:      ({ locale, section }) => (
+    <CustomerStories
+      locale={locale}
+      sectionId={section.id}
+      stories={section.stories}
+      titleAr={section.title_ar}
+      titleEn={section.title_en}
+    />
+  ),
 };
 
 export default async function HomePage({ params }: Props) {
@@ -69,7 +84,7 @@ export default async function HomePage({ params }: Props) {
   const sections = [...layout]
     .sort((a, b) => a.order - b.order)
     .filter((s) => s.visible)
-    .map((s) => ({ id: s.id, section: s, Component: SECTION_REGISTRY[s.id] }))
+    .map((s) => ({ id: s.id, section: s, Component: SECTION_REGISTRY[s.type ?? s.id] }))
     .filter((s) => s.Component !== undefined);
 
   const heroVisible = sections.some((s) => s.id === "hero");

@@ -79,7 +79,7 @@ No test runner is configured.
 
 | Path | File |
 |---|---|
-| `/[locale]` | `app/[locale]/page.tsx` — sections come from a **`SECTION_REGISTRY`** and are ordered/toggled by `store_configuration.layout` in the DB |
+| `/[locale]` | `app/[locale]/page.tsx` — sections come from a **`SECTION_REGISTRY`** and are ordered/toggled by `store_configuration.layout` in the DB. Built-in sections are keyed by `id`; optional ones the owner adds (two cards, customer videos, big banner) by `type` — see `lib/promo.ts` |
 | `/[locale]/products` · `/products/[slug]` | PLP · PDP |
 | `/[locale]/category/[slug]` | category listing |
 | `/[locale]/checkout` | COD checkout |
@@ -93,11 +93,11 @@ No test runner is configured.
 | `/dashboard/orders` | order list, status changes, COD fulfilment |
 | `/dashboard/catalog` · `/catalog/new` · `/catalog/edit?id=` | products. Edit uses `?id=` not `/[id]` — a dynamic segment needs a prerender shell the cookie-based guard cannot produce under `cacheComponents` |
 | `/dashboard/categories` | categories + home-tile presentation |
-| `/dashboard/builder` | theme + home section order |
+| `/dashboard/builder` | theme + home sections: order, show/hide, content, and adding the optional ones |
 
 ### API
 
-`/api/orders` (public POST → `create_cod_order` RPC) · `/api/admin/{orders,products,products/search,categories,store-config}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
+`/api/orders` (public POST → `create_cod_order` RPC) · `/api/admin/{orders,products,products/search,categories,store-config,upload,upload-video}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
 
 ### Modules
 
@@ -108,6 +108,7 @@ No test runner is configured.
 | `lib/supabase/require-admin.ts` | auth gate for every `api/admin/*` route |
 | `lib/supabase/types.ts` | generated `Database` type (752 lines — grep it, don't read it) |
 | `lib/supabase.ts` | browser singleton + `DbProduct`/`DbVariant`/`DbCategory` aliases. *Yes, this coexists with `lib/supabase/` — historical, not a mistake to fix casually.* |
+| `lib/promo.ts` · `lib/videos.ts` · `lib/admin-upload.ts` | optional home sections (shapes, limits, `pickText`) · customer-video rules (15 MB, MP4/WebM, no HEVC) · browser-side admin uploads. **A new `PageSection` field must also go in the Zod schema of `api/admin/store-config`, or saving drops it.** |
 | `lib/format.ts` | `formatEGP`, `formatDateTime`. **Never re-declare these** — they were duplicated in 8 files and drifted. |
 | `lib/cart-store.ts` · `lib/store-config.ts` · `lib/category-presentation.ts` | cart (Zustand) · store config · category icon/colour registry |
 

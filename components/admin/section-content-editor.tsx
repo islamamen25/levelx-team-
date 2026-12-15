@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toSquareWebp, toCutoutWebp, toBannerWebp } from "@/lib/image-client";
 import { isRenderableImage } from "@/lib/images";
+import { uploadAdminImage } from "@/lib/admin-upload";
 import type { PageSection } from "@/components/admin/section-manager";
 import type {
   BrandOverride, CategoryTileOverride, TileFrame, FeaturedChipOverride,
@@ -107,13 +108,13 @@ interface Sample { bg: string; fg: string; button: string }
 
 /** Sample colours for the pickers below — the same hex values as the tokens in
     app/globals.css (graphite #121416, light grey #F5F5F6, neon #C1F11D). */
-const SURFACE_SAMPLE: Record<SectionSurface, Sample> = {
+export const SURFACE_SAMPLE: Record<SectionSurface, Sample> = {
   graphite: { bg: "#121416", fg: "#FFFFFF", button: "#C1F11D" },
   light:    { bg: "#F5F5F6", fg: "#121416", button: "#121416" },
   lime:     { bg: "#C1F11D", fg: "#121416", button: "#121416" },
 };
 
-const LIME_NOTICE = "Two neon blocks on one page weaken both. Use for a short campaign.";
+export const LIME_NOTICE = "Two neon blocks on one page weaken both. Use for a short campaign.";
 const HERO_NEON_NOTICE =
   "The hero is now the page's neon block. Keep the category tiles and the newsletter on Graphite or light grey.";
 
@@ -140,7 +141,7 @@ const TILE_SURFACES: { value: SectionSurface | undefined; label: string }[] = [
 
 /** Two or three large choices with a sample of each background, for a whole section.
     `notice` is a caution shown under them. */
-function SurfacePicker<T extends string>({
+export function SurfacePicker<T extends string>({
   options,
   samples,
   value,
@@ -229,7 +230,7 @@ function ToggleRow({ checked, onChange, label, hint }: {
 /** Compact segmented control for the hero slide's layout, background and two aspect-ratio
     choices — small enough to sit inside an already-busy slide row. `sample` is an
     optional colour swatch. */
-function ChoicePicker<T extends string>({
+export function ChoicePicker<T extends string>({
   options,
   value,
   defaultValue,
@@ -274,25 +275,20 @@ function ChoicePicker<T extends string>({
 
 type HeroTextField = keyof typeof HERO_TEXT_LIMITS;
 
-/** One hero text in both languages, side by side, each with a live character count. */
-function HeroTextPair({
-  field,
-  label,
-  slide,
-  onChange,
-}: {
-  field: HeroTextField;
+/** One text in both languages, side by side, each with a live character count. */
+export function TextPair({ label, max, ar, en, onChange, multiline = false }: {
   label: string;
-  slide: HeroSlideOverride;
-  onChange: (patch: Partial<HeroSlideOverride>) => void;
+  max: number;
+  ar: string | undefined;
+  en: string | undefined;
+  onChange: (lang: "ar" | "en", value: string) => void;
+  multiline?: boolean;
 }) {
-  const max = HERO_TEXT_LIMITS[field];
-  const Field = field === "description" ? Textarea : Input;
+  const Field = multiline ? Textarea : Input;
   return (
     <div className="grid grid-cols-2 gap-2">
       {(["ar", "en"] as const).map((lang) => {
-        const key = `${field}_${lang}` as const;
-        const text = slide[key] ?? "";
+        const text = (lang === "ar" ? ar : en) ?? "";
         return (
           <label key={lang} className="block min-w-0 space-y-1">
             <span className="flex items-baseline justify-between gap-1 text-[10px]">
@@ -310,7 +306,7 @@ function HeroTextPair({
               lang={lang}
               value={text}
               maxLength={max}
-              onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ [key]: e.target.value })}
+              onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(lang, e.target.value)}
               className="border-gray-100 text-xs md:text-xs"
             />
           </label>
@@ -320,13 +316,37 @@ function HeroTextPair({
   );
 }
 
+/** One hero text in both languages. */
+function HeroTextPair({
+  field,
+  label,
+  slide,
+  onChange,
+}: {
+  field: HeroTextField;
+  label: string;
+  slide: HeroSlideOverride;
+  onChange: (patch: Partial<HeroSlideOverride>) => void;
+}) {
+  return (
+    <TextPair
+      label={label}
+      max={HERO_TEXT_LIMITS[field]}
+      ar={slide[`${field}_ar`]}
+      en={slide[`${field}_en`]}
+      onChange={(lang, v) => onChange({ [`${field}_${lang}`]: v })}
+      multiline={field === "description"}
+    />
+  );
+}
+
 /** The same rule as the API's: a link to a page of this site, such as "/products". */
-function isInternalPath(href: string | undefined): boolean {
+export function isInternalPath(href: string | undefined): boolean {
   return /^\/(?!\/)/.test(href?.trim() ?? "");
 }
 
 /** Shown under a link field once it holds something the save would reject. */
-function LinkError({ href }: { href: string | undefined }) {
+export function LinkError({ href }: { href: string | undefined }) {
   if (!href?.trim() || isInternalPath(href)) return null;
   return <p className="text-[10px] text-red-600">Start the link with /, for example /products. The save fails otherwise.</p>;
 }
@@ -347,6 +367,7 @@ export function ImageField({
   onChange,
   slugHint,
   uploadMode = "square",
+  resetLabel = "Reset to default",
 }: {
   label: string;
   value: string | undefined;
@@ -357,6 +378,8 @@ export function ImageField({
       the Hero slider's full-bleed images — squaring one of those would bake white
       letterbox bars into the file that then get cropped into, not trimmed away. */
   uploadMode?: "square" | "cutout" | "banner";
+  /** The button that clears the image. "Remove" where no default image takes its place. */
+  resetLabel?: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError]         = useState("");
@@ -370,25 +393,12 @@ export function ImageField({
     setError("");
     try {
       const toWebp = { square: toSquareWebp, cutout: toCutoutWebp, banner: toBannerWebp }[uploadMode];
-      const webp = await toWebp(file);
-      const body = new FormData();
-      body.append("slug", slugHint);
-      body.append("files", webp);
-      const res = await fetch("/api/admin/upload", { method: "POST", body });
-      const data = (await res.json().catch(() => null)) as
-        | { urls?: string[]; failed?: string[]; error?: string }
-        | null;
-      if (!data || data.error) {
-        setError(data?.error ?? `Upload failed (HTTP ${res.status}).`);
-        return;
-      }
-      if (data.urls?.length) {
-        onChange(data.urls[0]);
-      } else {
-        setError(data.failed?.[0] ?? "Upload failed.");
-      }
-    } catch {
-      setError("Upload failed — check your connection and try again.");
+      onChange(await uploadAdminImage(await toWebp(file), slugHint));
+    } catch (e) {
+      // fetch() itself fails with a TypeError whose text means nothing to the owner.
+      setError(e instanceof Error && !(e instanceof TypeError) && e.message
+        ? e.message
+        : "Upload failed — check your connection and try again.");
     } finally {
       setUploading(false);
     }
@@ -419,7 +429,7 @@ export function ImageField({
             onClick={() => { onChange(""); setUrlDraft(""); setError(""); }}
             className="text-[10px] text-[var(--color-slate)] hover:text-red-500 transition-colors"
           >
-            Reset to default
+            {resetLabel}
           </button>
         )}
       </div>
