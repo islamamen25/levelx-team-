@@ -574,7 +574,11 @@ export function SectionContentEditor({ open, onClose, section, onConfirm }: Sect
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent showCloseButton={false} className="max-w-lg rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden">
+      {/* The hero's Arabic and English texts sit side by side, so its dialog is wider. */}
+      <DialogContent
+        showCloseButton={false}
+        className={`max-w-lg rounded-2xl border-gray-100 p-0 gap-0 overflow-hidden ${section.id === "hero" ? "sm:max-w-2xl" : ""}`}
+      >
         {/* ── Header ── */}
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
