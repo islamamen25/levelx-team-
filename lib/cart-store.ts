@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -51,6 +52,9 @@ export const useCartStore = create<CartState>()(
       items: [],
 
       addItem: (item) => {
+        // React hydrates the page in pieces, so this button can be live before anything
+        // has read the saved basket. Adding first would save over it.
+        rehydrateCart();
         const existing = get().items.find((i) => i.key === item.key);
         const before = existing?.qty ?? 0;
         const qty = Math.min(before + (item.qty ?? 1), cartLimit(item.stock));
@@ -95,6 +99,39 @@ export const useCartStore = create<CartState>()(
 
       totalPrice: () => get().items.reduce((s, i) => s + i.price * i.qty, 0),
     }),
-    { name: "levelx-cart" }
+    // The server has no basket, so the first browser render must not have one either:
+    // reading localStorage on creation made the two differ. useCartHydrated() reads it.
+    { name: "levelx-cart", skipHydration: true }
   )
 );
+
+// ── Reading the saved basket ─────────────────────────────────────────────────
+
+let hydrated = false;
+const listeners = new Set<() => void>();
+
+function rehydrateCart() {
+  if (hydrated) return;
+  hydrated = true;
+  // localStorage is synchronous, so the items are in the store when this returns.
+  // `persist` is missing when the browser blocks storage: the basket then starts empty.
+  void useCartStore.persist?.rehydrate();
+  listeners.forEach((notify) => notify());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * False on the server and on the first browser render, true once the saved basket has
+ * been read. Anything showing the basket waits for it: until then "empty" only means
+ * "not read yet".
+ */
+export function useCartHydrated(): boolean {
+  useEffect(rehydrateCart, []);
+  return useSyncExternalStore(subscribe, () => hydrated, () => false);
+}

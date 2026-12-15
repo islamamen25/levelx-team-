@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetClose } from "@/components/ui/sheet";
 import { CategoryBar } from "@/components/layout/category-bar";
 import { Logo } from "@/components/layout/logo";
 import type { CategoryNode } from "@/lib/queries/categories";
-import { useCartStore } from "@/lib/cart-store";
+import { useCartHydrated, useCartStore } from "@/lib/cart-store";
 import { AuthDrawer } from "@/components/auth/auth-drawer";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -36,7 +36,8 @@ export function Navbar({ locale, categories }: NavbarProps) {
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const cartCount = useCartStore((s) => s.totalItems());
+  const cartTotal = useCartStore((s) => s.totalItems());
+  const cartCount = useCartHydrated() ? cartTotal : 0;
 
   // Signed-in state is read client-side only, on purpose: the rest of this
   // layout tree (app/[locale]/layout.tsx) never touches cookies, which is

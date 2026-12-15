@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Banknote, ShieldCheck, PackageCheck, CheckCircle2, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
-import { cartLimit, useCartStore } from "@/lib/cart-store";
+import { cartLimit, useCartHydrated, useCartStore } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
 import { normalizeEgyptMobile } from "@/lib/phone";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
@@ -31,6 +31,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [governorate,  setGovernorate]  = useState("");
 
+  const hydrated   = useCartHydrated();
   const items      = useCartStore((s) => s.items);
   const updateQty  = useCartStore((s) => s.updateQty);
   const setStock   = useCartStore((s) => s.setStock);
@@ -117,6 +118,10 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
       setSubmitting(false);
     }
   }
+
+  // ── Saved basket not read yet ──────────────────────
+  // Blank rather than "Your basket is empty", which flashed before the items appeared.
+  if (!hydrated) return <div className="min-h-screen" aria-busy="true" />;
 
   // ── Empty cart screen ──────────────────────────────
   if (items.length === 0 && !placedNumber) {
