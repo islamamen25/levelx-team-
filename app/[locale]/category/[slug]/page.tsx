@@ -156,7 +156,7 @@ export default async function CategoryPage({ params }: Props) {
                                hover:border-[var(--color-slate)] transition-all"
                   >
                     {/* صورة */}
-                    <div className="relative aspect-square bg-[var(--color-surface)] overflow-hidden">
+                    <div className="relative aspect-square bg-bg-card overflow-hidden">
                       {cover ? (
                         <Image
                           src={cover}
@@ -193,7 +193,7 @@ export default async function CategoryPage({ params }: Props) {
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center space-y-2">
             <p className="text-[var(--color-slate)] font-medium">{t("empty", { name: category.name })}</p>
-            <p className="text-sm text-[var(--color-iron)]">{t("emptyHint")}</p>
+            <p className="text-sm text-text-muted">{t("emptyHint")}</p>
           </div>
         )}
       </div>
