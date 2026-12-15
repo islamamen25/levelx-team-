@@ -26,13 +26,13 @@ export function cartButtonStyle(value: unknown): CartButtonStyle {
  *  Builder never offers a free colour (brand rule, 2026-12-14).
  *  graphite — #121416, white text: the page's one dark block
  *  light    — #F5F5F6, Graphite text
- *  lime     — #E6FF00 neon, Graphite text: campaigns only, the hero is already neon */
+ *  lime     — #C1F11D neon, Graphite text: campaigns only, the hero is already neon */
 export type SectionSurface = "graphite" | "light" | "lime";
 
 const SURFACE_HEX: Record<SectionSurface, [number, number, number]> = {
   graphite: [0x12, 0x14, 0x16],
   light:    [0xf5, 0xf5, 0xf6],
-  lime:     [0xe6, 0xff, 0x00],
+  lime:     [0xc1, 0xf1, 0x1d],
 };
 
 /** A saved colour as the nearest SectionSurface. Reads old free-colour values (e.g. a

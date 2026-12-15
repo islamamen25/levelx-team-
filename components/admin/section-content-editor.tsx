@@ -76,11 +76,11 @@ const TILE_LAYOUT_OPTIONS: { value: TileLayout; label: string; hint: string }[] 
 /* ── Backgrounds: named choices only, never a free colour (brand rule, 2026-12-14) ── */
 
 /** Sample colours for the pickers below — the same hex values as the tokens in
-    app/globals.css (graphite #121416, light grey #F5F5F6, neon #E6FF00). */
+    app/globals.css (graphite #121416, light grey #F5F5F6, neon #C1F11D). */
 const SURFACE_SAMPLE: Record<SectionSurface, { bg: string; fg: string; button: string; buttonFg: string }> = {
-  graphite: { bg: "#121416", fg: "#FFFFFF", button: "#E6FF00", buttonFg: "#121416" },
+  graphite: { bg: "#121416", fg: "#FFFFFF", button: "#C1F11D", buttonFg: "#121416" },
   light:    { bg: "#F5F5F6", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
-  lime:     { bg: "#E6FF00", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
+  lime:     { bg: "#C1F11D", fg: "#121416", button: "#121416", buttonFg: "#FFFFFF" },
 };
 
 const LIME_NOTICE = "Two neon blocks on one page weaken both. Use for a short campaign.";

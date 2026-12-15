@@ -62,7 +62,7 @@ export default function GlobalError({
               <path d="M432 0 L334 0 L237 103 L287 155 Z" fill="#121416" />
               <path d="M0 355 L98 355 L195 252 L145 200 Z" fill="#121416" />
               <path d="M432 355 L334 355 L237 252 L287 200 Z" fill="#121416" />
-              <path d="M216 127 L264 177.5 L216 228 L168 177.5 Z" fill="#E6FF00" />
+              <path d="M216 127 L264 177.5 L216 228 L168 177.5 Z" fill="#C1F11D" />
               <g transform="translate(544 82)" fill="#121416">
                 <path d="M0 0 L42 0 L42 157 L139 157 L139 191 L0 191 Z" />
                 <path d="M174 0 L313 0 L313 35 L216 35 L216 76 L307 76 L307 110 L216 110 L216 156 L316 156 L316 191 L174 191 Z" />

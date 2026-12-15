@@ -159,7 +159,7 @@ export const DEFAULT_CONFIG: StoreConfig = {
     // nothing in the config contradicts it.
     primary:   "#121416",
     secondary: "#2D3038",
-    accent:    "#E6FF00",
+    accent:    "#C1F11D",
     surface:   "#FFFFFF",
     radius:    "0.75rem",
   },

@@ -16,7 +16,7 @@ import type {
    DEFAULT_SLIDES below) rotate every 5 s. Each slide picks one of two layouts
    (`HeroSlideOverride.layout`, chosen per slide in the Builder since 2026-12-13):
 
-   · "split" (the default) — a lime block (#E6FF00, the logo's volt), rounded 24px,
+   · "split" (the default) — a neon block (--color-accent-lime, #C1F11D, the logo's core), rounded 24px,
      inset within the page margins. Start side: tag, headline, subtitle and an ink
      "Shop now" button (ink on lime, never white text on lime). End side: the slide's
      image in a half-width frame, straight on the lime. That frame is narrow, so it

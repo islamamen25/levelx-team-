@@ -28,7 +28,7 @@ export interface ThemeConfig {
    (and saves) as "two". */
 
 const CART_BUTTON_OPTIONS: { value: CartButtonStyle; label: string; hint: string; rest: [string, string]; hover: [string, string] }[] = [
-  { value: "two", label: "Two colours", hint: "Graphite, neon on hover and keyboard focus", rest: ["#121416", "#FFFFFF"], hover: ["#E6FF00", "#121416"] },
+  { value: "two", label: "Two colours", hint: "Graphite, neon on hover and keyboard focus", rest: ["#121416", "#FFFFFF"], hover: ["#C1F11D", "#121416"] },
   { value: "ink", label: "Graphite",    hint: "Graphite only, Steel on hover",              rest: ["#121416", "#FFFFFF"], hover: ["#2D3038", "#FFFFFF"] },
 ];
 
@@ -51,7 +51,7 @@ const PALETTE: { name: string; hex: string[]; role: string }[] = [
   { name: "Graphite",    hex: ["#121416"], role: "Text, buttons, badges, dark sections" },
   { name: "Steel",       hex: ["#2D3038"], role: "Body text, hover" },
   { name: "Muted",       hex: ["#4A4E58"], role: "Labels and metadata" },
-  { name: "Neon",        hex: ["#E6FF00"], role: "Logo core, hero, button hover, one featured badge" },
+  { name: "Neon",        hex: ["#C1F11D"], role: "Logo core, hero, button hover, one featured badge" },
   { name: "Status",      hex: ["#1E7A46", "#B45309", "#C42B2B"], role: "In stock, low stock, errors (small text only)" },
 ];
 
@@ -139,7 +139,7 @@ export function ThemeEditor({ value, onChange }: ThemeEditorProps) {
 export const DEFAULT_THEME: ThemeConfig = {
   primary:   "#121416",
   secondary: "#2D3038",
-  accent:    "#E6FF00",
+  accent:    "#C1F11D",
   surface:   "#FFFFFF",
   radius:    "0.75rem",
 };

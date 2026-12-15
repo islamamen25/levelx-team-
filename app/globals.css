@@ -3,12 +3,15 @@
 @import "shadcn/tailwind.css";
 
 /* ─────────────────────────────────────────────────────────────
-   LEVEL X DESIGN SYSTEM — light mode, LEVEL X brand palette (2026-12-14).
+   LEVEL X DESIGN SYSTEM — light mode, LEVEL X brand palette (2026-12-14; neon
+   changed from #E6FF00 to #C1F11D by owner decision, 2026-12-15).
    Replaces the Back Market colours of 2026-12-13: mint/green deals, lilac
    selection, info blue, sale red, cream and the per-category rainbow are gone.
 
    The palette
-   · Core: Graphite #121416, White #FFFFFF, Steel #2D3038, Signal Neon #E6FF00.
+   · Core: Graphite #121416, White #FFFFFF, Steel #2D3038, Signal Neon #C1F11D.
+   · Campaign accents: Volt #E6FF00, Soft lime #E3F77E. Large campaign backgrounds
+     only (a campaign hero slide or banner), Graphite text. Never in a component.
    · Neutral greys for surfaces, borders and secondary text:
      #F5F5F6 · #E8E9EC · #C9CCD2 · #4A4E58.
    · Three status colours — for short text and small icons ONLY ("In stock",
@@ -17,9 +20,12 @@
    Rules
    1. Neon is a fill with Graphite text on it, or text/icons on a Graphite fill.
       Never text, a border, an icon or a thin line on white or light grey: there
-      it has 1.1 : 1 contrast and disappears.
-   2. One neon moment per screen. The home hero is the home page's; nothing else
-      lime may share its viewport.
+      it has 1.3 : 1 contrast and disappears.
+   2. One static neon surface per screen, and at most one large neon block per page.
+      Static = a neon fill that shows without interaction (a neon hero, a neon badge
+      or tile). Not counted: the logo's core, interaction states (Add to Cart hover,
+      focus and pressed; text selection) and neon text on Graphite badges. While the
+      hero is neon, nothing else neon-filled may share its viewport.
    3. Primary buttons on light surfaces: Graphite fill, white text. On Graphite a
       primary button may be neon with Graphite text.
    4. No gradients, no coloured shadows, no colours outside these tokens.
@@ -55,17 +61,22 @@
   --color-text-inverse:   oklch(1 0 0);              /* #FFFFFF  text on Graphite */
   --color-text-on-lime:   oklch(0.190 0.005 248.1);  /* #121416  the ONLY text colour on neon */
 
-  /* ── Signal Neon: the hero, small touches (rule 1 above) ── */
-  --color-accent-lime:        oklch(0.949 0.218 116.7); /* #E6FF00 */
-  --color-accent-lime-hover:  oklch(0.892 0.205 116.7); /* #D4EB00 */
-  --color-accent-lime-active: oklch(0.832 0.191 116.4); /* #C2D600 */
+  /* ── Signal Neon: the hero, small touches (rules 1 and 2 above) ── */
+  --color-accent-lime:        oklch(0.892 0.214 123.2); /* #C1F11D  Graphite on it 14.0 : 1 */
+  --color-accent-lime-hover:  oklch(0.839 0.200 123.2); /* #B2DE1F  11.7 : 1 */
+  --color-accent-lime-active: oklch(0.792 0.195 123.4); /* #A3CE00  10.0 : 1 */
+
+  /* ── Campaign accents: large campaign backgrounds only ── Graphite text; never in a
+        component, and never on the same screen as each other or as a large accent-lime area. */
+  --color-campaign-volt: oklch(0.949 0.218 116.7);  /* #E6FF00 */
+  --color-campaign-soft: oklch(0.937 0.148 117.1);  /* #E3F77E */
 
   /* ── Logo ── the diamond at the heart of the X mark (components/layout/logo.tsx). */
   --color-brand-volt: var(--color-accent-lime);
 
   /* ── Discount / product badges (components/ui/discount-badge.tsx) ── */
   --color-badge:    oklch(0.190 0.005 248.1);  /* #121416  default badge fill */
-  --color-on-badge: oklch(0.949 0.218 116.7);  /* #E6FF00  badge text on Graphite */
+  --color-on-badge: oklch(0.892 0.214 123.2);  /* #C1F11D  badge text on Graphite */
 
   /* ── Status: short text and small icons only ── */
   --color-status-success: oklch(0.514 0.117 153.6);  /* #1E7A46  5.35 : 1 on white */
