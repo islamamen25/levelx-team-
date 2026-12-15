@@ -222,6 +222,7 @@
     "errorSoldOut": "{name} just sold out. Remove it from your basket and try again — your order was not placed.",
     "errorRateLimited": "Too many attempts. Please wait a minute and try again — your order was not placed.",
     "errorValidation": "Please check your details — some fields need fixing before we can place the order.",
+    "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 01.",
     "trustNoPrepay": "No prepayment",
     "trustInspect": "Inspect before you pay",
     "trustReturns": "14-day returns"

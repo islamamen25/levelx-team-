@@ -8,6 +8,7 @@
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { normalizeEgyptMobile } from "@/lib/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 
@@ -17,7 +18,12 @@ const UuidLike = z
 
 const OrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(120),
-  phone:         z.string().trim().min(6).max(30),
+  phone: z.string().max(40).transform((value, ctx) => {
+    const mobile = normalizeEgyptMobile(value);
+    if (mobile) return mobile;
+    ctx.addIssue({ code: "custom", message: "Not an Egyptian mobile number" });
+    return z.NEVER;
+  }),
   address:       z.string().trim().min(5).max(400),
   city:          z.string().trim().min(2).max(80),
   // One of the 27 Egyptian governorates — drives the delivery fee, which

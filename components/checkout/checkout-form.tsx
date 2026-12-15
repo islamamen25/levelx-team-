@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Banknote, ShieldCheck, PackageCheck, CheckCircle2, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
 import { cartLimit, useCartStore } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
+import { normalizeEgyptMobile } from "@/lib/phone";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
 import { BidiName } from "@/components/ui/bidi-name";
@@ -27,6 +28,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   const [placedNumber, setPlacedNumber] = useState<string | null>(null);
   const [submitting,   setSubmitting]   = useState(false);
   const [error,        setError]        = useState<string | null>(null);
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [governorate,  setGovernorate]  = useState("");
 
   const items      = useCartStore((s) => s.items);
@@ -44,13 +46,24 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting) return;
-    setSubmitting(true);
     setError(null);
 
-    const fd = new FormData(e.currentTarget);
+    const form  = e.currentTarget;
+    const fd    = new FormData(form);
+    const phone = normalizeEgyptMobile(String(fd.get("phone") ?? ""));
+    function rejectPhone() {
+      setPhoneInvalid(true);
+      form.querySelector<HTMLInputElement>("#phone")?.focus();
+    }
+    if (!phone) {
+      rejectPhone();
+      return;
+    }
+    setSubmitting(true);
+
     const payload = {
       customer_name: `${fd.get("firstName") ?? ""} ${fd.get("lastName") ?? ""}`.trim(),
-      phone:         String(fd.get("phone") ?? "").trim(),
+      phone,
       address:       String(fd.get("address") ?? "").trim(),
       city:          String(fd.get("city") ?? "").trim(),
       governorate,
@@ -77,7 +90,10 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
           ? items.find((i) => i.variantId === data.variant_id)
           : undefined;
         if (res.status === 429)      setError(t("errorRateLimited"));
-        else if (res.status === 422) setError(t("errorValidation"));
+        else if (res.status === 422) {
+          if (data?.error?.fieldErrors?.phone) rejectPhone();
+          setError(t("errorValidation"));
+        }
         else if (short) {
           // Isolated (U+2068…U+2069): a Latin product name inside the Arabic sentence
           // would otherwise drag the number next to it to the wrong side.
@@ -304,7 +320,24 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="phone" className={labelClass}>{t("phone")}</label>
-                  <input id="phone" name="phone" required type="tel" dir="ltr" autoComplete="tel" placeholder="01X XXXX XXXX" className={inputClass} />
+                  <input
+                    id="phone"
+                    name="phone"
+                    required
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    placeholder="01X XXXX XXXX"
+                    className={inputClass}
+                    aria-invalid={phoneInvalid}
+                    aria-describedby={phoneInvalid ? "phone-error" : undefined}
+                    onChange={() => setPhoneInvalid(false)}
+                  />
+                  {phoneInvalid && (
+                    <p id="phone-error" role="alert" className="mt-1.5 text-xs font-semibold text-status-danger">
+                      {t("errorPhone")}
+                    </p>
+                  )}
                 </div>
               </div>
             </section>
