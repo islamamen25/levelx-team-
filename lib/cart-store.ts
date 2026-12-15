@@ -12,11 +12,15 @@ export interface CartItem {
   brand: string;
   slug: string;
   variantId: string;
-  specs: string;        // e.g. "128GB"
+  /** First product photo. Missing on carts saved before 2026-12-15. */
+  image?: string;
+  /** Storage ("128GB"), empty when the product has none. Carts saved before 2026-12-15
+      repeat the condition here instead. */
+  specs: string;
   colour: string;
   condition: string;    // "Fair" | "Good" | "Excellent" | "Premium"
   price: number;
-  gradient: string;     // for thumbnail
+  gradient: string;     // unused
   /** Units available when the line was last added or refused at checkout. Missing on
       carts saved before 2026-12-15; the server has the final say either way. */
   stock?: number;

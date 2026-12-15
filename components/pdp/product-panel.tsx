@@ -117,7 +117,8 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
       brand: product.brand ?? "",
       slug: product.slug ?? "",
       variantId: activeVariant!.id,
-      specs: activeStorage || activeVariant!.condition,
+      image: (product.images as string[] | null)?.[0],
+      specs: attr(activeVariant!, "storage") ?? "",
       // The attribute key is `color` (see COWORK.md); this read `colour` before and
       // was always empty.
       colour: attr(activeVariant!, "color") ?? "",

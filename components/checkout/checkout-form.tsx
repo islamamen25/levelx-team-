@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Banknote, ShieldCheck, PackageCheck, CheckCircle2, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
-import { cartLimit, useCartHydrated, useCartStore } from "@/lib/cart-store";
+import { cartLimit, useCartHydrated, useCartStore, type CartItem } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
 import { normalizeEgyptMobile } from "@/lib/phone";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
+import { describeColor } from "@/lib/colors";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
 import { BidiName } from "@/components/ui/bidi-name";
 
@@ -25,6 +26,7 @@ const labelClass = "block text-xs font-semibold uppercase tracking-wider text-sl
 
 export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   const t = useTranslations("checkout");
+  const tCond = useTranslations("condition");
   const [placedNumber, setPlacedNumber] = useState<string | null>(null);
   const [submitting,   setSubmitting]   = useState(false);
   const [error,        setError]        = useState<string | null>(null);
@@ -43,6 +45,15 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   // fee is computed from the store's rules; the server recomputes it independently.
   const shipping = computeShipping(subtotal, governorate, delivery);
   const total    = subtotal + shipping;
+
+  /** "Excellent · 128GB · Black", leaving out whatever the product does not have. */
+  function describeLine({ condition, specs, colour }: CartItem): string {
+    return [
+      tCond(condition.toLowerCase() as "fair" | "good" | "excellent" | "premium"),
+      specs === condition ? "" : specs,
+      colour && describeColor(colour, locale).label,
+    ].filter(Boolean).join(" · ");
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -193,18 +204,24 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
             <ul className="mb-5 space-y-4">
               {items.map((item) => (
                 <li key={item.key} className="flex items-start gap-3">
-                  {/* Flat placeholder (#E8E9EC). item.gradient is ignored: carts saved before
-                      2026-12-14 still carry a gradient string, and the brand has none. */}
-                  <div
-                    className="h-16 w-16 flex-shrink-0 rounded-xl border border-[var(--color-iron)] bg-bg-card-alt"
-                    aria-hidden
-                  />
+                  {item.image ? (
+                    // The name is right beside it, so the photo adds nothing to read out.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="h-16 w-16 flex-shrink-0 rounded-xl border border-[var(--color-iron)] bg-white object-contain p-1"
+                    />
+                  ) : (
+                    <div
+                      className="h-16 w-16 flex-shrink-0 rounded-xl border border-[var(--color-iron)] bg-bg-card-alt"
+                      aria-hidden
+                    />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate">{item.brand}</p>
                     <p dir="auto" className="text-sm font-semibold text-ceramic leading-snug"><BidiName text={item.productName} /></p>
-                    <p className="mt-0.5 text-[11px] text-slate">
-                      {item.condition} · {item.specs} · {item.colour}
-                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate">{describeLine(item)}</p>
                     {/* Qty stepper */}
                     <div className="mt-1.5 flex items-center gap-2">
                       <button

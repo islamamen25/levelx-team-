@@ -58,7 +58,8 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
       brand:       product.brand ?? "",
       slug:        product.slug ?? "",
       variantId:   cheapest.id,
-      specs:       attrs.storage ?? cheapest.condition,
+      image,
+      specs:       attrs.storage ?? "",
       colour:      attrs.color ?? "",   // key is `color` — `colour` was always empty
       condition:   cheapest.condition,
       price,
