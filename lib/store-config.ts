@@ -13,17 +13,18 @@ export interface ThemeConfig {
   accent:    string;
   surface:   string;
   radius:    string;
-  /** Product-card "Add to cart" colours. Unset ⇒ "two". */
-  cart_button?: CartButtonStyle;
+  /** LEGACY, no effect since 2026-12-15: the "Add to cart" colours are fixed
+      (lib/cart-button.ts). Kept so saved themes still load and re-save. */
+  cart_button?: SavedCartButton;
 }
 
 // Cart-button styles and section backgrounds live in ./surfaces (client-safe) and are
 // re-exported here so server code can keep importing from this module.
 export {
   cartButtonStyle, nearestSurface, sectionSurface,
-  type CartButtonStyle, type SectionSurface,
+  type CartButtonStyle, type SavedCartButton, type SectionSurface,
 } from "./surfaces";
-import { CART_BUTTON_VARS, cartButtonStyle, type CartButtonStyle, type SectionSurface } from "./surfaces";
+import { CART_BUTTON_VARS, cartButtonStyle, type SavedCartButton, type SectionSurface } from "./surfaces";
 
 /** One row in the Builder's "Brands" editor (`brands` section only). */
 export interface BrandOverride {
@@ -224,7 +225,7 @@ export async function getStoreConfig(): Promise<StoreConfig> {
 export function buildThemeCSS(theme: ThemeConfig): string {
   // Only a known key reaches the CSS: the value comes from the DB, and the map lookup
   // keeps anything else (a hand-edited row, say) out of the <style> tag.
-  const [cartBg, cartFg, cartHoverBg, cartHoverFg] =
+  const [cartBg, cartFg, cartHoverBg, cartHoverFg, cartActiveBg, cartActiveFg] =
     CART_BUTTON_VARS[cartButtonStyle(theme.cart_button)];
   return `
     :root {
@@ -237,6 +238,8 @@ export function buildThemeCSS(theme: ThemeConfig): string {
       --cart-btn-fg:       ${cartFg};
       --cart-btn-hover-bg: ${cartHoverBg};
       --cart-btn-hover-fg: ${cartHoverFg};
+      --cart-btn-active-bg: ${cartActiveBg};
+      --cart-btn-active-fg: ${cartActiveFg};
     }
   `.trim();
 }

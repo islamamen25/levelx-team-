@@ -28,12 +28,6 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
   const [isDirty, setIsDirty]   = useState(false);
   const [, startTransition]     = useTransition();
 
-  const updateTheme = useCallback((theme: ThemeConfig) => {
-    setConfig((c) => ({ ...c, theme }));
-    setIsDirty(true);
-    setStatus("idle");
-  }, []);
-
   const updateLayout = useCallback((layout: PageSection[]) => {
     setConfig((c) => ({ ...c, layout }));
     setIsDirty(true);
@@ -159,10 +153,10 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
             <div className="mb-6">
               <h2 className="text-base font-bold text-[var(--color-ceramic)]">Theme & Brand Colours</h2>
               <p className="text-xs text-[var(--color-slate)] mt-0.5">
-                Choose a preset or customise individual brand tokens. Changes preview instantly.
+                The brand colours are fixed. This tab shows them for reference.
               </p>
             </div>
-            <ThemeEditor value={config.theme} onChange={updateTheme} />
+            <ThemeEditor />
           </div>
         </TabsContent>
 

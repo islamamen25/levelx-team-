@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import { Check, Plus, Zap } from "lucide-react";
 import { formatEGP } from "@/lib/format";
 import { useCartStore } from "@/lib/cart-store";
+import { CART_BUTTON_COLOURS } from "@/lib/cart-button";
+import { cn } from "@/lib/utils";
 import { DiscountBadge, discountLabel, pickDiscountBadge } from "@/components/ui/discount-badge";
 import type { DbProduct, DbVariant } from "@/lib/supabase";
 import { BidiName } from "@/components/ui/bidi-name";
@@ -151,19 +153,12 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
           onClick={handleAdd}
           disabled={!canAdd}
           aria-label={`${tCommon("addToCart")} — ${product.name}`}
-          // Colours come from the Builder (Theme → "Add to cart" button), as CSS vars
-          // set by buildThemeCSS() in lib/store-config.ts. The fallbacks are the
-          // default style: Graphite, neon with Graphite text on hover AND on
-          // keyboard focus. "Added" keeps the button's colours; only the label
-          // changes (check + "Added") for 2 s — no green button.
-          className={[
-            "flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150",
-            "disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none",
-            "bg-[var(--cart-btn-bg,var(--color-action))] text-[var(--cart-btn-fg,var(--color-text-inverse))]",
-            "enabled:hover:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:hover:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
-            "enabled:focus-visible:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:focus-visible:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
-            "focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2",
-          ].join(" ")}
+          // Colours are the same on every Add to cart button — see lib/cart-button.ts.
+          // "Added" keeps them; only the label changes (check + "Added") for 2 s.
+          className={cn(
+            "flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold",
+            CART_BUTTON_COLOURS,
+          )}
         >
           {added ? (
             <>

@@ -3,23 +3,34 @@
  * the Builder (a client component) can use these helpers. lib/store-config.ts re-exports
  * everything here; it cannot be imported by client code itself because it holds the
  * "use cache" config fetch.
+ *
+ * Neon budget: one static neon surface per screen (a neon hero, badge or tile), and at
+ * most one large neon block per page. Interaction states — hover, focus, pressed — and
+ * neon text on Graphite do not count. The full rules are at the top of app/globals.css.
  */
 
-/** "two" — Graphite, turns neon with Graphite text on hover and keyboard focus (default)
- *  "ink" — Graphite only, Steel on hover
- *  A third style, "lime" (a neon button at rest), was removed 2026-12-14: a grid of neon
- *  buttons breaks the one-neon-moment rule. A saved "lime" reads as "two". */
-export type CartButtonStyle = "two" | "ink";
+/** The "Add to cart" button has one look, fixed by the brand owner on 2026-12-15: Graphite,
+ *  Signal Neon on hover and keyboard focus, a darker neon while pressed. It is no longer a
+ *  dashboard choice. The classes are in lib/cart-button.ts. */
+export type CartButtonStyle = "two";
 
-/** CSS for each CartButtonStyle: [background, text, hover background, hover text]. */
-export const CART_BUTTON_VARS: Record<CartButtonStyle, [string, string, string, string]> = {
-  two:  ["var(--color-action)", "var(--color-text-inverse)", "var(--color-accent-lime)", "var(--color-text-on-lime)"],
-  ink:  ["var(--color-action)", "var(--color-text-inverse)", "var(--color-action-hover)", "var(--color-text-inverse)"],
+/** What a saved theme may still hold from when the Builder offered a choice. */
+export type SavedCartButton = CartButtonStyle | "ink" | "lime";
+
+/** CSS for the button: [background, text, hover background, hover text, pressed
+ *  background, pressed text]. */
+export const CART_BUTTON_VARS: Record<CartButtonStyle, [string, string, string, string, string, string]> = {
+  two: [
+    "var(--color-action)", "var(--color-text-inverse)",
+    "var(--color-accent-lime)", "var(--color-text-on-lime)",
+    "var(--color-accent-lime-active)", "var(--color-text-on-lime)",
+  ],
 };
 
-/** A saved cart_button value as a current style; anything unknown (incl. "lime") ⇒ "two". */
-export function cartButtonStyle(value: unknown): CartButtonStyle {
-  return value === "ink" ? "ink" : "two";
+/** Every saved cart_button value, old or unknown, as the one current style. */
+export function cartButtonStyle(saved?: unknown): CartButtonStyle {
+  void saved;
+  return "two";
 }
 
 /** A named background for a home-page section or tile. Fixed choices only — the

@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, Plus } from "lucide-react";
-import { cartButtonStyle, type CartButtonStyle } from "@/lib/surfaces";
+import type { SavedCartButton } from "@/lib/surfaces";
 
 export interface ThemeConfig {
   primary:   string;
@@ -9,27 +9,23 @@ export interface ThemeConfig {
   accent:    string;
   surface:   string;
   radius:    string;
-  /** Product-card "Add to cart" colours — see CartButtonStyle in lib/store-config.ts. */
-  cart_button?: CartButtonStyle;
+  /** LEGACY, no effect — see ThemeConfig in lib/store-config.ts. Saved back untouched. */
+  cart_button?: SavedCartButton;
 }
 
-/* The storefront palette is fixed in app/globals.css (the LEVEL X brand palette,
-   2026-12-14). This tab used to offer presets and free
-   colour pickers whose values overrode the design tokens at runtime; that override
-   was removed in lib/store-config.ts › buildThemeCSS(), so the pickers would now
-   silently do nothing. Rather than leave controls that don't work, the tab shows the
-   fixed palette. `value` / `onChange` stay in the signature so builder-client.tsx is
-   untouched and the saved `store_configuration.theme` row is preserved as-is.
+/* The storefront palette is fixed in app/globals.css (the LEVEL X brand palette). This tab
+   used to offer presets and free colour pickers whose values overrode the design tokens at
+   runtime; that override was removed in lib/store-config.ts › buildThemeCSS(), so the
+   pickers would do nothing. The tab shows the fixed palette instead, and so it takes no
+   props: builder-client.tsx saves the `store_configuration.theme` row back as it was.
 
-   One setting here does work (2026-12-14): the colours of the product cards' "Add to
-   cart" button. It is a choice between two fixed styles, not a free colour, so it
-   stays inside the palette. A third style, a neon button at rest, was removed the same
-   day — a grid of neon buttons breaks the one-neon-moment rule; a saved "lime" shows
-   (and saves) as "two". */
+   The "Add to cart" button had a two-option picker here until 2026-12-15, when the owner
+   fixed its colours (lib/cart-button.ts). It is now a read-only sample too. */
 
-const CART_BUTTON_OPTIONS: { value: CartButtonStyle; label: string; hint: string; rest: [string, string]; hover: [string, string] }[] = [
-  { value: "two", label: "Two colours", hint: "Graphite, neon on hover and keyboard focus", rest: ["#121416", "#FFFFFF"], hover: ["#C1F11D", "#121416"] },
-  { value: "ink", label: "Graphite",    hint: "Graphite only, Steel on hover",              rest: ["#121416", "#FFFFFF"], hover: ["#2D3038", "#FFFFFF"] },
+const CART_BUTTON_STATES: { label: string; colours: [string, string] }[] = [
+  { label: "Normal",  colours: ["#121416", "#FFFFFF"] },
+  { label: "Hover",   colours: ["#C1F11D", "#121416"] },
+  { label: "Pressed", colours: ["#A3CE00", "#121416"] },
 ];
 
 function CartButtonSample({ colours, label }: { colours: [string, string]; label: string }) {
@@ -55,48 +51,20 @@ const PALETTE: { name: string; hex: string[]; role: string }[] = [
   { name: "Status",      hex: ["#1E7A46", "#B45309", "#C42B2B"], role: "In stock, low stock, errors (small text only)" },
 ];
 
-interface ThemeEditorProps {
-  value: ThemeConfig;
-  onChange: (theme: ThemeConfig) => void;
-}
-
-export function ThemeEditor({ value, onChange }: ThemeEditorProps) {
-  const cartStyle = cartButtonStyle(value.cart_button);
+export function ThemeEditor() {
   return (
     <div className="space-y-5">
       <div className="space-y-2.5 rounded-xl border border-[var(--color-iron)] bg-white p-4">
         <div>
           <p className="text-sm font-bold text-[var(--color-ceramic)]">Add-to-cart buttons</p>
           <p className="mt-0.5 text-xs text-[var(--color-slate)]">
-            On the product cards and the product page. Graphite only, or Graphite that turns neon under the pointer and on keyboard focus. Save the page to apply.
+            Fixed by the brand owner: Graphite, Signal Neon on hover.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Add to cart button colours">
-          {CART_BUTTON_OPTIONS.map((opt) => {
-            const on = cartStyle === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => onChange({ ...value, cart_button: opt.value })}
-                className={[
-                  "space-y-2 rounded-xl border p-3 text-start transition-all",
-                  on
-                    ? "border-[var(--color-action)] ring-2 ring-[var(--color-action)]/15"
-                    : "border-gray-200 hover:border-gray-300",
-                ].join(" ")}
-              >
-                <span className="block text-xs font-bold text-[var(--color-ceramic)]">{opt.label}</span>
-                <span className="block text-[10px] text-[var(--color-slate)]">{opt.hint}</span>
-                <span className="grid grid-cols-2 gap-1.5">
-                  <CartButtonSample colours={opt.rest} label="Normal" />
-                  <CartButtonSample colours={opt.hover} label="Hover" />
-                </span>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-3 gap-1.5">
+          {CART_BUTTON_STATES.map(({ label, colours }) => (
+            <CartButtonSample key={label} colours={colours} label={label} />
+          ))}
         </div>
       </div>
 

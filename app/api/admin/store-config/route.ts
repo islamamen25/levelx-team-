@@ -16,8 +16,8 @@ const ThemeSchema = z.object({
   accent:    z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
   surface:   z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
   radius:    z.string().regex(/^[\d.]+rem$/, 'Must be e.g. "0.75rem"'),
-  // "lime" was removed 2026-12-14; still accepted so a config saved with it can be
-  // re-saved, and it renders as "two" (cartButtonStyle() in lib/store-config.ts).
+  // Legacy: the button's colours are fixed since 2026-12-15 (lib/cart-button.ts). Still
+  // accepted so a config saved with any of these can be re-saved.
   cart_button: z.enum(["two", "ink", "lime"]).optional(),
 });
 

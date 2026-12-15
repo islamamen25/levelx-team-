@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ShieldCheck, RotateCcw, Truck, Minus, Plus, ShoppingBag, CheckCircle2 } from "lucide-react";
 import type { DbProduct, DbVariant, ProductCondition } from "@/lib/supabase";
 import { useCartStore } from "@/lib/cart-store";
+import { CART_BUTTON_COLOURS } from "@/lib/cart-button";
 import { formatEGP } from "@/lib/format";
 import { describeColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
@@ -329,24 +330,17 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
         )}
       </div>
 
-      {/* CTAs — Graphite primary (the page's one primary; neon on hover, per the Builder's
-          cart-button style), outlined secondary.
-          "Added" keeps the Graphite fill; only the label changes for 2 s. */}
+      {/* CTAs — Graphite primary (the page's one primary; neon on hover, see
+          lib/cart-button.ts), outlined secondary.
+          "Added" keeps the button's colours; only the label changes for 2 s. */}
       <div className="flex flex-col gap-3">
         <button
           type="button"
           onClick={handleAddToCart}
           disabled={!inStock}
           className={cn(
-            "flex w-full items-center justify-center gap-2 rounded-xl py-4 text-center font-bold transition-colors duration-150 active:scale-[0.99]",
-            "disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none",
-            // Same colours as the product cards' button (Builder → Theme → Cart button):
-            // Graphite at rest; "two" (the default) turns neon with Graphite text on hover
-            // and keyboard focus, "ink" turns Steel.
-            "bg-[var(--cart-btn-bg,var(--color-action))] text-[var(--cart-btn-fg,var(--color-text-inverse))]",
-            "enabled:hover:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:hover:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
-            "enabled:focus-visible:bg-[var(--cart-btn-hover-bg,var(--color-accent-lime))] enabled:focus-visible:text-[var(--cart-btn-hover-fg,var(--color-text-on-lime))]",
-            "focus-visible:ring-2 focus-visible:ring-brand-graphite focus-visible:ring-offset-2",
+            "flex w-full items-center justify-center gap-2 rounded-xl py-4 text-center font-bold active:scale-[0.99]",
+            CART_BUTTON_COLOURS,
           )}
         >
           {added ? (
