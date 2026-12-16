@@ -3,7 +3,7 @@ import { sanitizeNextPath } from "@/lib/safe-redirect";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; confirmed?: string; next?: string }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -22,13 +22,27 @@ export async function generateMetadata({ params }: Props) {
 // this is the same customer-facing sign-in/up UI as the drawer.
 export default async function LoginPage({ params, searchParams }: Props) {
   const { locale } = await params;
-  const { error, next: rawNext } = await searchParams;
+  const { error, confirmed, next: rawNext } = await searchParams;
   const next = sanitizeNextPath(rawNext, `/${locale}`);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white pt-24 pb-12">
       <div className="w-full max-w-sm px-6">
-        {error && (
+        {confirmed && (
+          <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-success">
+            {locale === "ar"
+              ? "إيميلك اتأكد وحسابك جاهز. سجّل دخولك عشان تكمّل."
+              : "Your email is confirmed and your account is ready. Sign in to continue."}
+          </div>
+        )}
+        {error === "link" && (
+          <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">
+            {locale === "ar"
+              ? "الرابط ده اتستخدم قبل كده أو مدته خلصت. جرّب تسجّل دخولك، ممكن يكون حسابك اتفعّل."
+              : "This link was already used or has expired. Try signing in: your account may be active."}
+          </div>
+        )}
+        {error && error !== "link" && (
           <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">
             {locale === "ar"
               ? "تعذّر تسجيل الدخول — حاول مرة أخرى"
