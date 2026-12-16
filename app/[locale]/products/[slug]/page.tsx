@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props) {
   if (!data) return {};
   const { product } = data;
   // No warranty claim for a product set to "no warranty".
-  const warrantyBit = data.warranty === "none" ? "" : " A warranty on every device,";
+  const warrantyBit = data.warranty === "none" ? "" : " A warranty on most devices,";
   return {
     title: `${product.name} — LevelX`,
     description: product.description

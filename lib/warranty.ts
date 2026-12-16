@@ -5,7 +5,7 @@
  *
  * A product can also have NO warranty: warranty_months = 0, or a spec such as "None",
  * "No warranty", «بدون ضمان», «لا يوجد». That is "none", and it wins over the store
- * default — the product page then hides its warranty row (and the "every device comes
+ * default — the product page then hides its warranty row (and the "most devices come
  * with a warranty" note) instead of promising one.
  *
  * Returns null when there is no such spec or its text has no recognisable period.
@@ -14,7 +14,7 @@
  *   1. products.warranty_months — set in the dashboard or the table (migration 0011)
  *   2. this spec text, in the page's language, then the base specs
  *   3. the store default, Builder → Delivery & warranty (store_configuration)
- *   4. the generic "Warranty on every device" line
+ *   4. the generic "Warranty on most devices" line
  * Whole years given in months ("24 months") come back as years.
  */
 export type WarrantyPeriod = { count: number; unit: "year" | "month" };

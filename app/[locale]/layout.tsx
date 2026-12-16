@@ -62,7 +62,7 @@ export function generateStaticParams() {
 export const metadata: Metadata = {
   title: "LevelX — Premium Electronics & Accessories",
   description:
-    "Smartphones, laptops, accessories and more. A warranty on every device, 30-day returns, free delivery.",
+    "Smartphones, laptops, accessories and more. A warranty on most devices, 30-day returns, free delivery.",
 };
 
 type Props = {
