@@ -1,22 +1,28 @@
-// Emails the store when an order is placed.
+// Emails the store and the customer when an order is placed.
 //
 // Called by the database webhook on INSERT into public.orders (migration
 // 0014_new_order_alert.sql). Setup steps: README.md beside this file.
 //
 // Secrets (Supabase → Edge Functions → Secrets), never in code:
-//   RESEND_API_KEY        Resend → API Keys
-//   ALERT_EMAIL           who gets the email
-//   ORDER_WEBHOOK_SECRET  the same value as Vault's new_order_alert_secret
-//   ALERT_FROM            optional; the sender once the domain is verified in Resend
+//   RESEND_API_KEY  Resend → API Keys. The only one that has to be set.
+//   ALERT_EMAIL     optional; who at the store gets the alert
+//   ALERT_FROM      optional; the sender
 
-import { createClient } from "npm:@supabase/supabase-js@2.107.0";
-import { type AlertOrder, buildOrderEmail } from "./email.ts";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.107.0";
+import { type AlertOrder, buildCustomerEmail, buildStoreEmail, type Email } from "./email.ts";
 
-// Resend's shared test sender. It delivers ONLY to the Resend account's own address, so
-// until levelxeg.com is verified there, ALERT_EMAIL has to be that address.
-const TEST_SENDER = "LevelX <onboarding@resend.dev>";
+// Resend only sends from a domain verified in it, so nothing leaves until levelxeg.com is.
+const STORE_EMAIL = "orders@levelxeg.com";
+const SENDER = `LevelX <${STORE_EMAIL}>`;
+const SUPPORT_EMAIL = "support@levelxeg.com"; // also lib/contact.ts
+
+// Nobody proves they own the address they type at checkout, so one address gets at most
+// this many confirmations an hour: the shop must not become a way to flood an inbox.
+const MAX_CONFIRMATIONS_PER_HOUR = 3;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** One plain address. create_cod_order() stores whatever it is given. */
+const EMAIL = /^[^\s@<>,;:"()]+@[^\s@<>,;:"()]+\.[^\s@<>,;:"()]+$/;
 
 function setting(name: string): string {
   const value = Deno.env.get(name)?.trim();
@@ -30,10 +36,15 @@ function adminKey(): string {
   return (keys && JSON.parse(keys).default) || setting("SUPABASE_SERVICE_ROLE_KEY");
 }
 
-async function loadOrder(id: string): Promise<AlertOrder> {
-  const supabase = createClient(setting("SUPABASE_URL"), adminKey(), {
-    auth: { persistSession: false },
-  });
+/** The secret is made and kept in Vault (0014), so there is no copy of it to set up here. */
+async function isOurWebhook(supabase: SupabaseClient, secret: string | null): Promise<boolean> {
+  if (!secret) return false;
+  const { data, error } = await supabase.rpc("is_new_order_alert_secret", { p_secret: secret });
+  if (error) throw new Error(`could not check the webhook secret: ${error.message}`);
+  return data === true;
+}
+
+async function loadOrder(supabase: SupabaseClient, id: string): Promise<AlertOrder> {
   // Read back rather than taken from the webhook: create_cod_order() inserts the order
   // with zero totals and fills them in after its items, so the inserted row has neither.
   // The webhook leaves only once that transaction has committed.
@@ -49,20 +60,34 @@ async function loadOrder(id: string): Promise<AlertOrder> {
   return data as unknown as AlertOrder;
 }
 
-async function sendEmail(order: AlertOrder): Promise<void> {
+/** The address to confirm to, or null when there is none or it has had enough already. */
+async function confirmationAddress(supabase: SupabaseClient, order: AlertOrder): Promise<string | null> {
+  const email = order.email?.trim();
+  if (!email || !EMAIL.test(email)) return null;
+
+  const { count, error } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("email", order.email)
+    .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+  if (error) throw new Error(`could not count recent orders: ${error.message}`);
+  if ((count ?? 0) > MAX_CONFIRMATIONS_PER_HOUR) {
+    console.warn(`no confirmation for ${order.order_number}: too many orders from this address`);
+    return null;
+  }
+  return email;
+}
+
+/** `key`: one email per order and reader, however many times this runs. */
+async function sendEmail(key: string, to: string, email: Email): Promise<void> {
   const request: RequestInit = {
     method: "POST",
     headers: {
       Authorization: `Bearer ${setting("RESEND_API_KEY")}`,
       "Content-Type": "application/json",
-      // One email per order, however many times this runs.
-      "Idempotency-Key": `new-order/${order.id}`,
+      "Idempotency-Key": key,
     },
-    body: JSON.stringify({
-      from: Deno.env.get("ALERT_FROM")?.trim() || TEST_SENDER,
-      to: [setting("ALERT_EMAIL")],
-      ...buildOrderEmail(order),
-    }),
+    body: JSON.stringify({ from: Deno.env.get("ALERT_FROM")?.trim() || SENDER, to: [to], ...email }),
   };
 
   // The webhook is sent once and never retried, so a brief Resend outage is retried here.
@@ -83,7 +108,10 @@ async function sendEmail(order: AlertOrder): Promise<void> {
 
 Deno.serve(async (req) => {
   try {
-    if (req.headers.get("x-webhook-secret") !== setting("ORDER_WEBHOOK_SECRET")) {
+    const supabase = createClient(setting("SUPABASE_URL"), adminKey(), {
+      auth: { persistSession: false },
+    });
+    if (!(await isOurWebhook(supabase, req.headers.get("x-webhook-secret")))) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -91,13 +119,35 @@ Deno.serve(async (req) => {
     if (typeof id !== "string" || !UUID.test(id)) {
       return Response.json({ error: "Expected an orders INSERT payload" }, { status: 400 });
     }
+    const order = await loadOrder(supabase, id);
 
-    const order = await loadOrder(id);
-    await sendEmail(order);
-    console.log(`alert sent for ${order.order_number}`);
+    // The store first: if the day's email allowance runs out, the order still has to be
+    // seen. Either one failing must not stop the other.
+    const failures: string[] = [];
+    const attempt = async (who: string, send: () => Promise<void>) => {
+      try {
+        await send();
+      } catch (err) {
+        failures.push(`${who}: ${err instanceof Error ? err.message : err}`);
+      }
+    };
+
+    await attempt("store alert", () =>
+      sendEmail(
+        `new-order/${order.id}`,
+        Deno.env.get("ALERT_EMAIL")?.trim() || STORE_EMAIL,
+        buildStoreEmail(order),
+      ));
+    await attempt("customer confirmation", async () => {
+      const to = await confirmationAddress(supabase, order);
+      if (to) await sendEmail(`order-received/${order.id}`, to, buildCustomerEmail(order, SUPPORT_EMAIL));
+    });
+
+    if (failures.length) throw new Error(`${order.order_number}: ${failures.join(" | ")}`);
+    console.log(`emails sent for ${order.order_number}`);
     return Response.json({ ok: true });
   } catch (err) {
     console.error("new-order-alert failed:", err instanceof Error ? err.message : err);
-    return Response.json({ error: "Alert not sent" }, { status: 500 });
+    return Response.json({ error: "Not everything was sent" }, { status: 500 });
   }
 });

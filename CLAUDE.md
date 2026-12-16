@@ -289,11 +289,17 @@ success screen.
   lowers `stock_quantity` in the same transaction. A shortage raises `Insufficient stock…`
   with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
   can name the item. Cancelling an order does **not** put the stock back.
-- **New-order email** (migration `0014` + `supabase/functions/new-order-alert`): setup steps
-  are in that folder's README. ⚠️ On 2026-12-15 `0014` had not been applied and the
+- **New-order emails** (migration `0014` + `supabase/functions/new-order-alert`): one to the
+  store, one to the customer when they left an address. Setup steps are in that folder's README. ⚠️ On 2026-12-15 `0014` had not been applied and the
   function was not deployed — check the live project before relying on them.
 - **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
-  mobiles only, stored as `01XXXXXXXXX`.
+  mobiles only (010/011/012/015), stored as `01XXXXXXXXX`.
+- **Signed-in customers** get the form filled in (`lib/checkout-details.ts`): name and email
+  from sign-up, phone and address from their last order, kept in Supabase Auth
+  `user_metadata.delivery`. The customer can edit that data, so never base a permission on it.
+- **Pages keep their state** when left (`cacheComponents` hides them instead of unmounting).
+  Anything that must not be there on return, like checkout's "Order received!" screen, has to
+  be cleared in a `useLayoutEffect` cleanup.
 - **VAT is 14%** (Egypt). It is defined twice on purpose — `VAT_RATE` in
   `components/checkout/checkout-form.tsx` for display, and `v_vat_rate` inside the RPC
   as the authoritative figure. **Change both together.**
