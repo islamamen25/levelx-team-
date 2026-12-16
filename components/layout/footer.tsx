@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { SUPPORT_EMAIL, WHATSAPP_NUMBER } from "@/lib/contact";
 import { ENABLED_PAYMENT_METHODS } from "@/lib/payment-methods";
 import { Logo } from "@/components/layout/logo";
 
@@ -11,6 +12,8 @@ interface FooterProps {
 
 const SOCIAL_LINK =
   "flex h-9 w-9 items-center justify-center rounded-full bg-bg-card text-text-secondary transition-colors hover:bg-bg-card-alt hover:text-text-primary";
+
+const TEXT_LINK = "text-sm text-text-secondary transition-colors hover:text-text-primary hover:underline";
 
 /**
  * White footer with a hairline on top, as on Back Market: the page has no dark
@@ -29,9 +32,9 @@ export function Footer({ locale }: FooterProps) {
    * /blog, /faq, /warranty, /returns, /contact, /privacy and /terms had no route file.
    * Only routes that actually exist are listed now.
    *
-   * The remaining pages are content the business has to write (support terms, company
-   * details, legal copy) — they are intentionally absent rather than linked-and-broken
-   * or filled with invented text. Add the entry back here when the page ships.
+   * /returns and /privacy came back on 2026-12-15; their text is in lib/policies.ts.
+   * The rest is content the business has to write (terms, company details) and stays
+   * absent rather than linked-and-broken. Add the entry here when the page ships.
    */
   const columns = [
     {
@@ -41,7 +44,14 @@ export function Footer({ locale }: FooterProps) {
         { label: tn("categories"), href: "/categories" },
       ],
     },
-  ].filter((c) => c.links.length > 0);
+    {
+      title: t("support"),
+      links: [
+        { label: t("returns"), href: "/returns" },
+        { label: t("privacy"), href: "/privacy" },
+      ],
+    },
+  ];
 
   return (
     <footer className="mt-auto border-t border-border-subtle bg-bg-primary text-text-primary">
@@ -86,7 +96,7 @@ export function Footer({ locale }: FooterProps) {
                     <Link
                       href={href}
                       locale={locale as "en" | "ar"}
-                      className="text-sm text-text-secondary transition-colors hover:text-text-primary hover:underline"
+                      className={TEXT_LINK}
                     >
                       {label}
                     </Link>
@@ -95,6 +105,36 @@ export function Footer({ locale }: FooterProps) {
               </ul>
             </div>
           ))}
+
+          {/* Contact — the addresses are in lib/contact.ts. Full width on phones: the
+              email does not fit half a small screen. */}
+          <div className="col-span-2 md:col-span-1">
+            <p className="mb-4 text-sm font-semibold text-text-primary">{t("contact")}</p>
+            <ul className="space-y-3 text-sm text-text-secondary">
+              <li>
+                {t("email")}:{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className={TEXT_LINK}>
+                  {SUPPORT_EMAIL}
+                </a>
+              </li>
+              <li>
+                {t("whatsapp")}:{" "}
+                {WHATSAPP_NUMBER ? (
+                  <a
+                    href={`https://wa.me/2${WHATSAPP_NUMBER}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    className={TEXT_LINK}
+                  >
+                    {WHATSAPP_NUMBER}
+                  </a>
+                ) : (
+                  t("whatsappSoon")
+                )}
+              </li>
+            </ul>
+          </div>
         </div>
 
         {/* Bottom bar */}
@@ -103,8 +143,7 @@ export function Footer({ locale }: FooterProps) {
             <p className="text-xs text-text-muted">
               © {year} {tc("brand")}. {t("rights")}
             </p>
-            {/* /privacy and /terms links removed with the rest — they 404'd too. They
-                are the most important ones to actually write. */}
+            {/* /terms link removed with the rest — it 404'd too. */}
             {/* A "دخول الإدارة" link sat here briefly. It was the first fix for the
                 dashboard having no entry point, but the navbar sign-in icon replaced
                 it — two links to the same page in one layout reads as an oversight,

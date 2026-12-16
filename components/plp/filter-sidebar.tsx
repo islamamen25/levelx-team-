@@ -10,6 +10,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
+import { brandKey } from "@/lib/brand-logos";
 
 interface FilterSidebarProps {
   brands: string[];
@@ -49,7 +50,9 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
   const [, startTransition] = useTransition();
 
   const activeStatuses   = (searchParams.get("status")    ?? "").split(",").filter(Boolean);
-  const activeBrands     = (searchParams.get("brand")     ?? "").split(",").filter(Boolean);
+  // ?brand=jbl ticks "JBL": the results ignore case and outer spaces, so the boxes must too.
+  const activeBrands     = (searchParams.get("brand")     ?? "").split(",").filter((v) => v.trim())
+    .map((v) => brands.find((b) => brandKey(b) === brandKey(v)) ?? v);
   const activeCategory   = searchParams.get("category") ?? "";
   const priceMin         = searchParams.get("priceMin") ?? "";
   const priceMax         = searchParams.get("priceMax") ?? "";

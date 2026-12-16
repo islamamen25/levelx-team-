@@ -40,6 +40,8 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
 
   const addItem = useCartStore((s) => s.addItem);
   const [added, setAdded] = useState(false);
+  // Every unit in stock is already in the basket: the button says so instead of "Added".
+  const [cartFull, setCartFull] = useState(false);
 
   // Cheapest variant is what the card prices, so it is what the card adds. `key` is the
   // variant id — the same key the PDP uses — so adding here and there merges into one
@@ -49,21 +51,24 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
   function handleAdd() {
     if (!cheapest) return;
     const attrs = (cheapest.attributes as Record<string, string>) ?? {};
-    addItem({
+    const addedQty = addItem({
       key:         cheapest.id,
       productId:   product.id,
       productName: product.name,
       brand:       product.brand ?? "",
       slug:        product.slug ?? "",
       variantId:   cheapest.id,
-      specs:       attrs.storage ?? cheapest.condition,
+      image,
+      specs:       attrs.storage ?? "",
       colour:      attrs.color ?? "",   // key is `color` — `colour` was always empty
       condition:   cheapest.condition,
       price,
       gradient:    "",   // unused since 2026-12-14 (no gradients); kept so saved carts still parse
+      stock:       cheapest.stock_quantity,
     });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    const show = addedQty > 0 ? setAdded : setCartFull;
+    show(true);
+    setTimeout(() => show(false), 2000);
   }
 
   return (
@@ -165,6 +170,8 @@ export function ProductCard({ product, variants, locale }: ProductCardProps) {
               <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
               {tCommon("added")}
             </>
+          ) : cartFull ? (
+            t("cartFull")
           ) : (
             <>
               <Plus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />

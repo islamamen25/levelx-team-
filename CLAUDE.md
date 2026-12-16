@@ -83,6 +83,7 @@ No test runner is configured.
 | `/[locale]/products` · `/products/[slug]` | PLP · PDP |
 | `/[locale]/category/[slug]` | category listing |
 | `/[locale]/checkout` | COD checkout |
+| `/[locale]/returns` · `/privacy` | policy pages. Their text is in `lib/policies.ts`; the footer's contact details are in `lib/contact.ts` |
 | `/[locale]/login` · `/reset-password` | auth |
 
 ### Routes — admin (all under `(admin)`, guarded by `(admin)/layout.tsx`)
@@ -284,6 +285,25 @@ success screen.
   2. **Price integrity** — the client sends `variant_id` + `qty` only. Prices, VAT and
      total are read from `variants` and computed server-side, so a tampered payload
      cannot set its own price.
+- **Stock** (migration `0013`, live since 2026-12-15): the RPC locks the variant rows, re-checks the stock and
+  lowers `stock_quantity` in the same transaction. A shortage raises `Insufficient stock…`
+  with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
+  can name the item. Cancelling an order does **not** put the stock back.
+- **New-order emails** (migration `0014` + `supabase/functions/new-order-alert`): one to the
+  store, one to the customer when they left an address. Live since 2026-12-16; setup and where to look when an email
+  does not arrive are in that folder's README. Changing the function's code here does nothing
+  until it is deployed again.
+- **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
+  mobiles only (010/011/012/015), stored as `01XXXXXXXXX`.
+- **City / area** is a list that follows the governorate (`lib/egypt-areas.ts`), plus "another
+  area" typed by hand, so `orders.city` can hold any text. It stores the Arabic name in both
+  languages. The delivery fee depends on the governorate only.
+- **Signed-in customers** get the form filled in (`lib/checkout-details.ts`): name and email
+  from sign-up, phone and address from their last order, kept in Supabase Auth
+  `user_metadata.delivery`. The customer can edit that data, so never base a permission on it.
+- **Pages keep their state** when left (`cacheComponents` hides them instead of unmounting).
+  Anything that must not be there on return, like checkout's "Order received!" screen, has to
+  be cleared in a `useLayoutEffect` cleanup.
 - **VAT is 14%** (Egypt). It is defined twice on purpose — `VAT_RATE` in
   `components/checkout/checkout-form.tsx` for display, and `v_vat_rate` inside the RPC
   as the authoritative figure. **Change both together.**

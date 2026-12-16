@@ -126,7 +126,7 @@ export async function signUpAction(
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${origin}/api/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${origin}/api/auth/callback?flow=signup&next=${encodeURIComponent(next)}`,
     },
   });
 

@@ -1,0 +1,6 @@
+project_id = "levelx"
+
+# Called by the database, which has no user token to send. The function checks its own
+# x-webhook-secret header instead.
+[functions.new-order-alert]
+verify_jwt = false

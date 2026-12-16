@@ -5,8 +5,10 @@
 // total itself, so a tampered payload cannot buy a 1300 EGP cable for 1 EGP.
 // See supabase/migrations/0003_orders_cod.sql §5.
 
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { normalizeEgyptMobile } from "@/lib/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 
@@ -16,7 +18,12 @@ const UuidLike = z
 
 const OrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(120),
-  phone:         z.string().trim().min(6).max(30),
+  phone: z.string().max(40).transform((value, ctx) => {
+    const mobile = normalizeEgyptMobile(value);
+    if (mobile) return mobile;
+    ctx.addIssue({ code: "custom", message: "Not an Egyptian mobile number" });
+    return z.NEVER;
+  }),
   address:       z.string().trim().min(5).max(400),
   city:          z.string().trim().min(2).max(80),
   // One of the 27 Egyptian governorates — drives the delivery fee, which
@@ -30,6 +37,17 @@ const OrderSchema = z.object({
     .min(1)
     .max(50),
 });
+
+/** create_cod_order() names the short item in the error's DETAIL (migration 0013). */
+const ShortageSchema = z.object({ variant_id: UuidLike, available: z.number().int().min(0) });
+
+function parseShortage(details: string | null | undefined) {
+  try {
+    return ShortageSchema.parse(JSON.parse(details ?? ""));
+  } catch {
+    return null; // the function before 0013 sends no DETAIL
+  }
+}
 
 export async function POST(req: NextRequest) {
   // Unauthenticated endpoint that writes to the DB — throttle per IP.
@@ -64,24 +82,28 @@ export async function POST(req: NextRequest) {
   });
 
   if (error) {
-    // The RPC raises for an inactive variant or one with too little stock. Both
-    // are the customer's problem to fix (stale cart), not a server fault, so
-    // they are 409s — a 500 here would log real traffic as a server error and
-    // show the customer a generic failure for something they can act on.
-    //
-    // Stock shortages reuse ITEM_UNAVAILABLE rather than getting their own code:
-    // the storefront's existing message already reads correctly for it. A
-    // distinct "only N left" message would be better, but needs its own
-    // next-intl keys in both locales.
-    const customerFixable =
-      error.message.includes("unavailable") ||
-      error.message.includes("Insufficient stock");
     console.error("[orders] create_cod_order failed:", error.message);
-    return NextResponse.json(
-      { error: customerFixable ? "ITEM_UNAVAILABLE" : "ORDER_FAILED" },
-      { status: customerFixable ? 409 : 500 }
-    );
+
+    // Both cases below are the customer's to fix (stale cart), not a server fault, so
+    // they are 409s: a 500 here would log real traffic as a server error and show the
+    // customer a generic failure for something they can act on.
+    if (error.message.includes("Insufficient stock")) {
+      const shortage = parseShortage(error.details);
+      return NextResponse.json(
+        shortage ? { error: "INSUFFICIENT_STOCK", ...shortage } : { error: "ITEM_UNAVAILABLE" },
+        { status: 409 }
+      );
+    }
+    if (error.message.includes("unavailable")) {
+      return NextResponse.json({ error: "ITEM_UNAVAILABLE" }, { status: 409 });
+    }
+    return NextResponse.json({ error: "ORDER_FAILED" }, { status: 500 });
   }
+
+  // The order just lowered stock_quantity, and product pages are cached for up to an
+  // hour: refresh them, or the item that just sold out still looks available.
+  // `{ expire: 0 }` as in api/revalidate, so the next visitor already sees the new stock.
+  revalidateTag("products", { expire: 0 });
 
   return NextResponse.json({ ok: true, order_number: data }, { status: 201 });
 }

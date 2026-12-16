@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ShieldCheck, RotateCcw, Truck, Minus, Plus, ShoppingBag, CheckCircle2 } from "lucide-react";
 import type { DbProduct, DbVariant, ProductCondition } from "@/lib/supabase";
-import { useCartStore } from "@/lib/cart-store";
+import { cartLimit, useCartStore } from "@/lib/cart-store";
 import { CART_BUTTON_COLOURS } from "@/lib/cart-button";
 import { formatEGP } from "@/lib/format";
 import { describeColor } from "@/lib/colors";
@@ -49,6 +49,7 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   const tc = useTranslations("common");
   const tn = useTranslations("nav");
   const tCond = useTranslations("condition");
+  const tCat = useTranslations("category");
   const loc = locale as "en" | "ar";
 
   // Derive available selectors from variants
@@ -63,6 +64,8 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   const [activeColor, setActiveColor] = useState<string>(colorOptions[0] ?? "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  /** The variant whose whole stock is already in the basket, after trying to add more. */
+  const [cartFullFor, setCartFullFor] = useState<string | null>(null);
   const addItem = useCartStore((s) => s.addItem);
   const router = useRouter();
 
@@ -85,6 +88,10 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   const savings   = hasSale ? original - price : 0;
   const discountPct = hasSale ? Math.round((savings / original) * 100) : 0;
   const inStock   = activeVariant.stock_quantity > 0;
+  // Choosing another colour or storage can land on a variant with less stock than the
+  // quantity already picked, so the picked number is capped here rather than only on "+".
+  const limit     = cartLimit(activeVariant.stock_quantity);
+  const quantity  = Math.max(1, Math.min(qty, limit));
 
   // Price for each condition (cheapest variant of that condition)
   function conditionPrice(cond: ProductCondition): number {
@@ -111,19 +118,23 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
       brand: product.brand ?? "",
       slug: product.slug ?? "",
       variantId: activeVariant!.id,
-      specs: activeStorage || activeVariant!.condition,
+      image: (product.images as string[] | null)?.[0],
+      specs: attr(activeVariant!, "storage") ?? "",
       // The attribute key is `color` (see COWORK.md); this read `colour` before and
       // was always empty.
       colour: attr(activeVariant!, "color") ?? "",
       condition: activeVariant!.condition,
       price,
       gradient: "",   // unused since 2026-12-14 (no gradients); kept so saved carts still parse
-      qty,
+      stock: activeVariant!.stock_quantity,
+      qty: quantity,
     };
   }
 
   function handleAddToCart() {
-    addItem(buildCartItem());
+    const addedQty = addItem(buildCartItem());
+    setCartFullFor(addedQty < quantity ? activeVariant!.id : null);
+    if (addedQty === 0) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   }
@@ -138,7 +149,7 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
   return (
     <div className="flex flex-col gap-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
+      <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label={tCat("breadcrumb")}>
         <Link href="/" locale={loc} className="hover:text-text-primary hover:underline underline-offset-4">
           {tc("brand")}
         </Link>
@@ -305,25 +316,25 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            disabled={qty <= 1}
+            onClick={() => setQty(quantity - 1)}
+            disabled={quantity <= 1}
             aria-label="−"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-card text-text-primary transition hover:bg-bg-card-alt disabled:opacity-40"
           >
             <Minus className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>
-          <span className="w-8 text-center font-mono text-sm font-semibold text-text-primary">{qty}</span>
+          <span className="w-8 text-center font-mono text-sm font-semibold text-text-primary">{quantity}</span>
           <button
             type="button"
-            onClick={() => setQty((q) => Math.max(1, Math.min(q + 1, activeVariant!.stock_quantity)))}
-            disabled={qty >= activeVariant.stock_quantity}
+            onClick={() => setQty(quantity + 1)}
+            disabled={quantity >= limit}
             aria-label="+"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-card text-text-primary transition hover:bg-bg-card-alt disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>
         </div>
-        {activeVariant.stock_quantity <= 5 && activeVariant.stock_quantity > 0 && (
+        {inStock && (activeVariant.stock_quantity <= 5 || quantity >= activeVariant.stock_quantity) && (
           <p className="mt-1.5 text-xs font-semibold text-status-warning">
             {t("lowStock", { count: activeVariant.stock_quantity })}
           </p>
@@ -363,6 +374,9 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
         >
           {tc("buyNow")}
         </button>
+        <p role="status" className="text-center text-xs font-semibold text-status-warning empty:hidden">
+          {cartFullFor === activeVariant.id ? t("cartFull", { count: limit }) : null}
+        </p>
       </div>
 
       {/* Service rows — light grey, Graphite icons and text. The warranty row states

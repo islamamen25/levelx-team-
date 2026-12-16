@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sanitizeNextPath } from "@/lib/safe-redirect";
+import { routing } from "@/i18n/routing";
 
 // Not locale-scoped — same as every other route under app/api (see
 // CLAUDE.md §4). That matters here specifically: proxy.ts's matcher excludes
@@ -18,6 +19,17 @@ export async function GET(request: Request) {
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`);
     }
+  }
+
+  // The link in the sign-up email. The exchange above only works in the browser that signed
+  // up, and the email is often opened in another one (the Gmail app, after signing up inside
+  // Facebook). Supabase confirms the address before it sends anyone here with a code, so
+  // the account is ready and all that is left is to sign in.
+  // Without a code the link was too old or already used, sometimes by the mail app itself.
+  if (searchParams.get("flow") === "signup") {
+    const locale = routing.locales.find((l) => next === `/${l}` || next.startsWith(`/${l}/`));
+    const query = new URLSearchParams(code ? { confirmed: "1", next } : { error: "link", next });
+    return NextResponse.redirect(`${origin}${locale ? `/${locale}` : ""}/login?${query}`);
   }
 
   // proxy.ts adds the default locale prefix on the next request, so a bare
