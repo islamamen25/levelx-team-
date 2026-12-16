@@ -83,7 +83,7 @@ No test runner is configured.
 | `/[locale]/products` · `/products/[slug]` | PLP · PDP |
 | `/[locale]/category/[slug]` | category listing |
 | `/[locale]/checkout` | COD checkout |
-| `/[locale]/returns` · `/privacy` | policy pages. Their text is in `lib/policies.ts`; the footer's contact details are in `lib/contact.ts` |
+| `/[locale]/returns` · `/privacy` | Refund Policy · Privacy Policy. Their text is in `messages/*.json` under `policies`, which is read on the server only: `app/[locale]/layout.tsx` leaves it out of the messages sent to the browser. Change the `updated` line with every edit. Contact details are in `lib/contact.ts` |
 | `/[locale]/login` · `/reset-password` | auth |
 
 ### Routes — admin (all under `(admin)`, guarded by `(admin)/layout.tsx`)

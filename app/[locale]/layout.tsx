@@ -62,7 +62,7 @@ export function generateStaticParams() {
 export const metadata: Metadata = {
   title: "LevelX — Premium Electronics & Accessories",
   description:
-    "Smartphones, laptops, accessories and more. A warranty on every device, 14-day returns, free delivery.",
+    "Smartphones, laptops, accessories and more. A warranty on every device, 30-day returns, free delivery.",
 };
 
 type Props = {
@@ -85,6 +85,12 @@ export default async function LocaleLayout({ children, params }: Props) {
     getStoreConfig(),
     getCategoryTree(locale),
   ]);
+
+  // The policy pages read their long texts on the server. Left out here so that they are not
+  // downloaded with every page of the store.
+  const clientMessages = Object.fromEntries(
+    Object.entries(messages).filter(([namespace]) => namespace !== "policies"),
+  );
 
   const dir      = locale === "ar" ? "rtl" : "ltr";
   const themeCSS = buildThemeCSS(storeConfig.theme);
@@ -111,7 +117,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       {/* Arabic needs no font override here: the font-body / font-heading stacks
           fall through to IBM Plex Sans Arabic / Cairo per glyph (globals.css). */}
       <body className="min-h-full flex flex-col bg-bg-primary text-text-primary font-body overflow-x-hidden">
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider messages={clientMessages}>
           <SmoothScroll>
             {/* Navbar reads useSearchParams() (to preserve query params like
                 ?id= across the locale switcher) — that hook requires a

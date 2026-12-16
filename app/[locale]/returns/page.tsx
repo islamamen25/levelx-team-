@@ -1,5 +1,4 @@
-import { PolicyPage } from "@/components/layout/policy-page";
-import { getPolicy } from "@/lib/policies";
+import { PolicyPage, policyMetadata } from "@/components/layout/policy-page";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -7,7 +6,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
-  return { title: `${getPolicy("returns", locale).title} — LevelX` };
+  return policyMetadata("returns", locale);
 }
 
 export default async function ReturnsPage({ params }: Props) {

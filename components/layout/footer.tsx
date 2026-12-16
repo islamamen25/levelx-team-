@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { SUPPORT_EMAIL, WHATSAPP_NUMBER } from "@/lib/contact";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/contact";
 import { ENABLED_PAYMENT_METHODS } from "@/lib/payment-methods";
 import { Logo } from "@/components/layout/logo";
 
@@ -32,7 +32,8 @@ export function Footer({ locale }: FooterProps) {
    * /blog, /faq, /warranty, /returns, /contact, /privacy and /terms had no route file.
    * Only routes that actually exist are listed now.
    *
-   * /returns and /privacy came back on 2026-12-15; their text is in lib/policies.ts.
+   * /returns and /privacy came back on 2026-12-15; their text is in messages/*.json
+   * under "policies".
    * The rest is content the business has to write (terms, company details) and stays
    * absent rather than linked-and-broken. Add the entry here when the page ships.
    */
@@ -119,19 +120,15 @@ export function Footer({ locale }: FooterProps) {
               </li>
               <li>
                 {t("whatsapp")}:{" "}
-                {WHATSAPP_NUMBER ? (
-                  <a
-                    href={`https://wa.me/2${WHATSAPP_NUMBER}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    dir="ltr"
-                    className={TEXT_LINK}
-                  >
-                    {WHATSAPP_NUMBER}
-                  </a>
-                ) : (
-                  t("whatsappSoon")
-                )}
+                <a
+                  href={`https://wa.me/2${SUPPORT_PHONE}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className={TEXT_LINK}
+                >
+                  {SUPPORT_PHONE}
+                </a>
               </li>
             </ul>
           </div>

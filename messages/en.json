@@ -74,8 +74,8 @@
     "trust": {
       "warranty": "Warranty on every device",
       "warrantySub": "Period shown on each product",
-      "returns": "14-day returns",
-      "returnsSub": "30 days for defective items",
+      "returns": "30-day returns",
+      "returnsSub": "Terms in our Refund Policy",
       "delivery": "Free delivery",
       "deliverySub": "On all orders"
     },
@@ -123,8 +123,8 @@
       "warrantyYears": "{count, plural, one {1-year warranty} other {#-year warranty}}",
       "warrantyMonths": "{count, plural, one {1-month warranty} other {#-month warranty}}",
       "warrantyThisSub": "On this product",
-      "returns": "14-day returns",
-      "returnsSub": "30 days for defective items",
+      "returns": "30-day returns",
+      "returnsSub": "Terms in our Refund Policy",
       "delivery": "Free standard delivery",
       "deliverySub": "Dispatched within 1–2 working days"
     },
@@ -144,7 +144,7 @@
   },
   "plp": {
     "title": "Tech & accessories",
-    "subtitle": "Every product comes with a warranty and 14-day returns.",
+    "subtitle": "Every product comes with a warranty and 30-day returns.",
     "resultsCount": "{count, plural, one {# product} other {# products}}",
     "filters": "Filters",
     "clearFilters": "Clear all",
@@ -234,7 +234,7 @@
     "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015.",
     "trustNoPrepay": "No prepayment",
     "trustInspect": "Inspect before you pay",
-    "trustReturns": "14-day returns"
+    "trustReturns": "30-day returns"
   },
   "dashboard": {
     "title": "CEO Dashboard",
@@ -277,20 +277,186 @@
     "support": "Support",
     "legal": "Legal",
     "rights": "All rights reserved.",
-    "privacy": "Privacy",
+    "privacy": "Privacy Policy",
     "terms": "Terms",
     "contact": "Contact us",
     "email": "Email",
     "whatsapp": "WhatsApp",
-    "whatsappSoon": "number coming soon",
     "about": "About LevelX",
     "careers": "Careers",
     "blog": "Blog",
     "faq": "FAQ",
     "warranty": "Warranty",
-    "returns": "Returns",
+    "returns": "Refund Policy",
     "sitemap": "Sitemap",
     "paymentCod": "Cash on Delivery",
     "paymentCard": "Cards"
+  },
+  "policies": {
+    "contact": {
+      "title": "Contact us",
+      "email": "Email",
+      "mobile": "Mobile",
+      "address": "Address",
+      "addressValue": "Cairo Festival Mall, Fifth Settlement, Cairo"
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "updated": "Last updated: 16 December 2026",
+      "intro": "This policy explains what personal data LevelX collects when you use our store, why we collect it, and the choices you have.",
+      "sections": [
+        {
+          "title": "What we collect",
+          "body": [
+            [
+              "Your name, email address, phone number and delivery address.",
+              "Your order history.",
+              "Device and usage data, collected through cookies and analytics."
+            ]
+          ]
+        },
+        {
+          "title": "How we use it",
+          "body": [
+            [
+              "To fulfil and deliver your orders.",
+              "To handle returns and warranty claims.",
+              "To send you marketing messages, only if you have opted in. You can unsubscribe at any time.",
+              "To improve our site, using anonymised analytics.",
+              "To prevent fraud.",
+              "To follow Egyptian law."
+            ]
+          ]
+        },
+        {
+          "title": "Who we share it with",
+          "body": [
+            "We never sell your data. We share it only with:",
+            [
+              "Couriers: your name, address and phone number, so they can deliver your order.",
+              "Technical services that run our site, emails and AI assistant.",
+              "Analytics: anonymised data only.",
+              "Authorities: when Egyptian law requires it."
+            ]
+          ]
+        },
+        {
+          "title": "Payment",
+          "body": [
+            "Payment is cash on delivery. We do not ask for bank card details."
+          ]
+        },
+        {
+          "title": "Cookies",
+          "body": [
+            "Cookies and similar browser storage keep your cart and measure traffic. You can disable them in your browser settings, but your cart may then not be saved."
+          ]
+        },
+        {
+          "title": "How long we keep it",
+          "body": [
+            "We keep order records for at least 5 years."
+          ]
+        },
+        {
+          "title": "Your rights",
+          "body": [
+            "You can ask us to:",
+            [
+              "Give you access to your data.",
+              "Correct it.",
+              "Delete it.",
+              "Withdraw your consent to marketing."
+            ],
+            "To use any of these rights, contact us using the details at the end of this page."
+          ]
+        },
+        {
+          "title": "Age",
+          "body": [
+            "Our store is not for anyone under 18."
+          ]
+        },
+        {
+          "title": "Security",
+          "body": [
+            "Our site uses SSL encryption to protect your data on its way between your browser and our site."
+          ]
+        },
+        {
+          "title": "Changes to this policy",
+          "body": [
+            "If we change this policy, we will post the new version on this page with a new date."
+          ]
+        }
+      ]
+    },
+    "returns": {
+      "title": "Refund Policy",
+      "updated": "Last updated: 16 December 2026",
+      "intro": "This policy explains when you can return a product you bought from LevelX, and what we do if it has a defect.",
+      "sections": [
+        {
+          "title": "Returning a product with no defect",
+          "body": [
+            [
+              "Within 30 days: you get a full refund if the product is in its original, resalable condition, with its full packaging and accessories.",
+              "After 30 days and up to 3 months: you get a full refund only if the product is 100% factory-sealed and unused."
+            ],
+            "You pay the return shipping."
+          ]
+        },
+        {
+          "title": "If the product is defective",
+          "body": [
+            [
+              "Within 30 days: you choose a new sealed unit, an exchange for another product (you pay the difference), or a full refund.",
+              "Months 2 to 6: we replace it with a new unit.",
+              "Month 7 to the end of the warranty: we replace it with a certified open-box unit, or with a new one if none is available."
+            ],
+            "You pay no fees when the product is defective. If we have replaced it twice for the same defect, you get a full refund."
+          ]
+        },
+        {
+          "title": "Warranty after a replacement",
+          "body": [
+            "The warranty continues from the original purchase date. A replacement does not start a new warranty."
+          ]
+        },
+        {
+          "title": "Inspection and timing",
+          "body": [
+            [
+              "We inspect the product within 5 working days of receiving it.",
+              "We resolve your request within 7 working days of the inspection report."
+            ]
+          ]
+        },
+        {
+          "title": "What is not covered",
+          "body": [
+            [
+              "Misuse.",
+              "Drops.",
+              "Liquid damage.",
+              "Tampering.",
+              "A removed serial number.",
+              "Normal wear.",
+              "Accessories such as cables and batteries."
+            ],
+            "A few products have no warranty. If a product has a warranty, its product page says so."
+          ]
+        },
+        {
+          "title": "How to request a return",
+          "body": [
+            [
+              "Contact us, with your invoice.",
+              "Bring the product to our office, or ask us for paid pickup."
+            ]
+          ]
+        }
+      ]
+    }
   }
 }

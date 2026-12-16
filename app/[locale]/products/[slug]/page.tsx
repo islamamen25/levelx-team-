@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props) {
     title: `${product.name} — LevelX`,
     description: product.description
       ? product.description.slice(0, 155)
-      : `Buy ${product.name} at LevelX.${warrantyBit} 14-day returns, fast delivery.`,
+      : `Buy ${product.name} at LevelX.${warrantyBit} 30-day returns, fast delivery.`,
   };
 }
 
