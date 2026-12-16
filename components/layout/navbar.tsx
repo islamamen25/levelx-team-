@@ -43,18 +43,26 @@ export function Navbar({ locale, categories }: NavbarProps) {
   // layout tree (app/[locale]/layout.tsx) never touches cookies, which is
   // what keeps the storefront shell static under `cacheComponents` (see
   // (admin)/layout.tsx for the one place that DOES need a server-side
-  // session check, and why it's scoped to just /dashboard/*). A Server Action
-  // sign-in/up/out always ends in a redirect(), so by the time this mounts
-  // the cookie the browser client reads here is already current.
+  // session check, and why it's scoped to just /dashboard/*).
   const [user, setUser] = useState<SupabaseUser | null>(null);
   useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = createSupabaseBrowserClient().auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
-    return () => subscription.subscription.unsubscribe();
+    return () => data.subscription.unsubscribe();
   }, []);
+
+  // Password sign-in/up/out are Server Actions: they change the cookie without telling
+  // the browser client, and the header stays mounted through the redirect they end in. So
+  // it reads the cookie again on every page change, or it would keep offering "Sign in"
+  // to someone who just did. getSession() only reads the cookie; nothing is fetched.
+  useEffect(() => {
+    let current = true;
+    createSupabaseBrowserClient().auth.getSession().then(({ data }) => {
+      if (current) setUser(data.session?.user ?? null);
+    });
+    return () => { current = false; };
+  }, [pathname]);
 
   const otherLocale = locale === "en" ? "ar" : "en";
   // usePathname() never includes the query string, so switching locale used

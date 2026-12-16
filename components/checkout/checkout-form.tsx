@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Banknote, ShieldCheck, PackageCheck, CheckCircle2, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
 import { cartLimit, useCartHydrated, useCartStore, type CartItem } from "@/lib/cart-store";
 import { formatEGP } from "@/lib/format";
 import { normalizeEgyptMobile } from "@/lib/phone";
+import { EMPTY_DETAILS, fillBlanks, savedDetails, toMetadata, type CheckoutDetails } from "@/lib/checkout-details";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
 import { describeColor } from "@/lib/colors";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
+import type { User } from "@supabase/supabase-js";
 import { BidiName } from "@/components/ui/bidi-name";
+import { cn } from "@/lib/utils";
 
 interface CheckoutFormProps {
   locale: string;
@@ -31,7 +35,38 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   const [submitting,   setSubmitting]   = useState(false);
   const [error,        setError]        = useState<string | null>(null);
   const [phoneInvalid, setPhoneInvalid] = useState(false);
-  const [governorate,  setGovernorate]  = useState("");
+  const [details,      setDetails]      = useState(EMPTY_DETAILS);
+  /** undefined until we know whether someone is signed in. */
+  const [user,         setUser]         = useState<User | null>();
+  const filledFor = useRef<string | null>(null);
+  const { governorate } = details;
+
+  // Who is signed in is read in the browser, like the header does, so this page stays
+  // static. Next.js keeps the page alive when the customer leaves it and runs this again
+  // when they come back, so a sign-in or sign-out in between is noticed.
+  useEffect(() => {
+    let current = true;
+    createSupabaseBrowserClient().auth.getUser().then(({ data }) => {
+      if (!current) return;
+      // Someone else's details must not stay in the form on a shared device.
+      const changed = filledFor.current !== null && filledFor.current !== data.user?.id;
+      filledFor.current = data.user?.id ?? null;
+      setUser(data.user);
+      setDetails((typed) => {
+        const start = changed ? EMPTY_DETAILS : typed;
+        return data.user ? fillBlanks(start, savedDetails(data.user)) : start;
+      });
+    });
+    return () => { current = false; };
+  }, []);
+
+  // The page also keeps its state, so a customer who ordered, shopped on and came back to
+  // check out again found the first order's "Order received!" and no form. Leaving the
+  // page ends that screen.
+  useLayoutEffect(() => () => {
+    setPlacedNumber(null);
+    setError(null);
+  }, []);
 
   const hydrated   = useCartHydrated();
   const items      = useCartStore((s) => s.items);
@@ -45,6 +80,17 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
   // fee is computed from the store's rules; the server recomputes it independently.
   const shipping = computeShipping(subtotal, governorate, delivery);
   const total    = subtotal + shipping;
+
+  /** Ties an input to its place in `details`. */
+  function field(key: keyof CheckoutDetails) {
+    return {
+      id: key,
+      name: key,
+      value: details[key],
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+        setDetails((d) => ({ ...d, [key]: e.target.value })),
+    };
+  }
 
   /** "Excellent · 128GB · Black", leaving out whatever the product does not have. */
   function describeLine({ condition, specs, colour }: CartItem): string {
@@ -62,7 +108,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
 
     const form  = e.currentTarget;
     const fd    = new FormData(form);
-    const phone = normalizeEgyptMobile(String(fd.get("phone") ?? ""));
+    const phone = normalizeEgyptMobile(details.phone);
     function rejectPhone() {
       setPhoneInvalid(true);
       form.querySelector<HTMLInputElement>("#phone")?.focus();
@@ -74,12 +120,12 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
     setSubmitting(true);
 
     const payload = {
-      customer_name: `${fd.get("firstName") ?? ""} ${fd.get("lastName") ?? ""}`.trim(),
+      customer_name: `${details.firstName} ${details.lastName}`.trim(),
       phone,
-      address:       String(fd.get("address") ?? "").trim(),
-      city:          String(fd.get("city") ?? "").trim(),
+      address:       details.address.trim(),
+      city:          details.city.trim(),
       governorate,
-      email:         String(fd.get("email") ?? "").trim(),
+      email:         details.email.trim(),
       notes:         String(fd.get("notes") ?? "").trim(),
       // Prices deliberately omitted — the server recomputes them from the DB.
       items: items.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
@@ -123,6 +169,14 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
       // Only clear the cart once the order is safely persisted.
       setPlacedNumber(data.order_number);
       clearCart();
+
+      // Remembered for the next order. Not waited for: the order is already in, and a
+      // failure here only means typing the details again.
+      if (user) {
+        void createSupabaseBrowserClient()
+          .auth.updateUser({ data: toMetadata({ ...details, phone }) })
+          .then(({ data }) => { if (data.user) setUser(data.user); });
+      }
     } catch {
       setError(t("errorGeneric"));
     } finally {
@@ -303,20 +357,42 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
 
         {/* ── Checkout Form ── */}
         <div className="order-1 lg:order-2">
-          {/* Guest header card */}
-          <div className="mb-6 rounded-2xl border border-[var(--color-iron)] bg-white p-5">
-            <p className="text-base font-bold text-ceramic">{t("guestHeading")}</p>
-            <p className="mt-1 text-sm text-slate">{t("guestSub")}</p>
-            <p className="mt-2 text-xs text-slate">
-              {t("haveAccount")}{" "}
-              <Link
-                href="/login"
-                locale={locale as "en" | "ar"}
-                className="font-semibold text-[var(--color-action)] hover:underline"
-              >
-                {t("signIn")}
-              </Link>
-            </p>
+          {/* Who is ordering. Invisible until we know, so a signed-in customer never sees
+              "continue as guest" flash past. */}
+          <div
+            className={cn(
+              "mb-6 rounded-2xl border border-[var(--color-iron)] bg-white p-5",
+              user === undefined && "invisible",
+            )}
+          >
+            {user ? (
+              <>
+                <p className="text-base font-bold text-ceramic">
+                  {t("accountHeading", { name: `\u2068${savedDetails(user).firstName}\u2069` })}
+                </p>
+                <p className="mt-1 text-sm text-slate">
+                  {t(savedDetails(user).address ? "accountSaved" : "accountNew")}
+                </p>
+                <p className="mt-2 break-words text-xs text-slate">
+                  {t("accountSignedIn", { email: `\u2068${user.email ?? ""}\u2069` })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-base font-bold text-ceramic">{t("guestHeading")}</p>
+                <p className="mt-1 text-sm text-slate">{t("guestSub")}</p>
+                <p className="mt-2 text-xs text-slate">
+                  {t("haveAccount")}{" "}
+                  <Link
+                    href={{ pathname: "/login", query: { next: `/${locale}/checkout` } }}
+                    locale={locale as "en" | "ar"}
+                    className="font-semibold text-[var(--color-action)] hover:underline"
+                  >
+                    {t("signIn")}
+                  </Link>
+                </p>
+              </>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
@@ -328,23 +404,22 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="firstName" className={labelClass}>{t("firstName")}</label>
-                  <input id="firstName" name="firstName" required type="text" autoComplete="given-name" className={inputClass} />
+                  <input {...field("firstName")} required type="text" autoComplete="given-name" className={inputClass} />
                 </div>
                 <div>
                   <label htmlFor="lastName" className={labelClass}>{t("lastName")}</label>
-                  <input id="lastName" name="lastName" required type="text" autoComplete="family-name" className={inputClass} />
+                  <input {...field("lastName")} required type="text" autoComplete="family-name" className={inputClass} />
                 </div>
                 <div className="sm:col-span-2">
                   {/* Not required: for COD the phone is the contact that matters,
                       and many Egyptian customers order without an email address. */}
                   <label htmlFor="email" className={labelClass}>{t("email")}</label>
-                  <input id="email" name="email" type="email" autoComplete="email" className={inputClass} />
+                  <input {...field("email")} type="email" autoComplete="email" className={inputClass} />
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="phone" className={labelClass}>{t("phone")}</label>
                   <input
-                    id="phone"
-                    name="phone"
+                    {...field("phone")}
                     required
                     type="tel"
                     dir="ltr"
@@ -353,7 +428,12 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                     className={inputClass}
                     aria-invalid={phoneInvalid}
                     aria-describedby={phoneInvalid ? "phone-error" : undefined}
-                    onChange={() => setPhoneInvalid(false)}
+                    onChange={(e) => {
+                      field("phone").onChange(e);
+                      setPhoneInvalid(false);
+                    }}
+                    // Said as soon as the field is left, not only after the whole form.
+                    onBlur={() => setPhoneInvalid(details.phone.trim() !== "" && !normalizeEgyptMobile(details.phone))}
                   />
                   {phoneInvalid && (
                     <p id="phone-error" role="alert" className="mt-1.5 text-xs font-semibold text-status-danger">
@@ -372,18 +452,15 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label htmlFor="address" className={labelClass}>{t("address")}</label>
-                  <input id="address" name="address" required type="text" autoComplete="street-address" className={inputClass} />
+                  <input {...field("address")} required type="text" autoComplete="street-address" className={inputClass} />
                 </div>
                 <div>
                   {/* Governorate drives the delivery fee — see computeShipping() and
                       the store's Delivery settings. Controlled so the summary updates live. */}
                   <label htmlFor="governorate" className={labelClass}>{t("governorate")}</label>
                   <select
-                    id="governorate"
-                    name="governorate"
+                    {...field("governorate")}
                     required
-                    value={governorate}
-                    onChange={(e) => setGovernorate(e.target.value)}
                     className={inputClass}
                   >
                     <option value="" disabled>{t("governoratePlaceholder")}</option>
@@ -396,7 +473,7 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 </div>
                 <div>
                   <label htmlFor="city" className={labelClass}>{t("city")}</label>
-                  <input id="city" name="city" required type="text" autoComplete="address-level2" className={inputClass} />
+                  <input {...field("city")} required type="text" autoComplete="address-level2" className={inputClass} />
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="notes" className={labelClass}>{t("notes")}</label>

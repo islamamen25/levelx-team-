@@ -180,6 +180,10 @@
   },
   "checkout": {
     "title": "Checkout",
+    "accountHeading": "Hi {name}",
+    "accountSignedIn": "Signed in as {email}",
+    "accountSaved": "Your details are saved. Check them and place your order.",
+    "accountNew": "Enter your phone and address once and we'll remember them for next time.",
     "guestHeading": "Continue as guest",
     "guestSub": "No account needed. Takes under a minute.",
     "haveAccount": "Already have an account?",
@@ -222,7 +226,7 @@
     "errorSoldOut": "{name} just sold out. Remove it from your basket and try again — your order was not placed.",
     "errorRateLimited": "Too many attempts. Please wait a minute and try again — your order was not placed.",
     "errorValidation": "Please check your details — some fields need fixing before we can place the order.",
-    "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 01.",
+    "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015.",
     "trustNoPrepay": "No prepayment",
     "trustInspect": "Inspect before you pay",
     "trustReturns": "14-day returns"
