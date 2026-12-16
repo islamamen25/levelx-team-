@@ -208,7 +208,7 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
               />
               <p className="text-[11px] leading-snug text-[var(--color-slate)]">
                 {warrantyReady
-                  ? "No default: a product without its own period shows \"Warranty on every device\" with no length."
+                  ? "No default: a product without its own period shows \"Warranty on most devices\" with no length."
                   : "Needs a database update (migration 0011) before it can be saved."}
               </p>
             </div>

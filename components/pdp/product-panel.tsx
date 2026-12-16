@@ -253,7 +253,7 @@ export function ProductPanel({ product, variants, locale, warranty = null }: Pro
               );
             })}
           </div>
-          {/* "Every device comes with a warranty" — not on a product that has none. */}
+          {/* "Most devices come with a warranty" — not on a product that has none. */}
           {warranty !== "none" && <p className="mt-2 text-xs text-text-muted">{t("conditionHelp")}</p>}
         </div>
       )}

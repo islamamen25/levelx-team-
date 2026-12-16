@@ -56,7 +56,7 @@
   "hero": {
     "tag": "Cash on delivery across Egypt",
     "title": "Original tech, delivered to your door.",
-    "subtitle": "Chargers, power banks, cables and more from brands you know, with a warranty on every device.",
+    "subtitle": "Chargers, power banks, cables and more from brands you know, with a warranty on most devices.",
     "cta": "Shop now"
   },
   "home": {
@@ -72,9 +72,9 @@
     },
     "trustTitle": "The LevelX promise",
     "trust": {
-      "warranty": "Warranty on every device",
+      "warranty": "Warranty on most devices",
       "warrantySub": "Period shown on each product",
-      "returns": "30-day returns",
+      "returns": "Returns within 30 days of delivery",
       "returnsSub": "Terms in our Refund Policy",
       "delivery": "Free delivery",
       "deliverySub": "On all orders"
@@ -107,7 +107,7 @@
     "relatedProducts": "You may also like",
     "reviews": "reviews",
     "condition": "Choose condition",
-    "conditionHelp": "Every device comes with a warranty.",
+    "conditionHelp": "Most devices come with a warranty.",
     "savings": "Save",
     "inStock": "In stock",
     "outOfStock": "Out of stock",
@@ -118,12 +118,12 @@
     "quantity": "Quantity",
     "shipping": "Free standard delivery",
     "trust": {
-      "warranty": "Warranty on every device",
+      "warranty": "Warranty on most devices",
       "warrantySub": "Period shown on each product",
       "warrantyYears": "{count, plural, one {1-year warranty} other {#-year warranty}}",
       "warrantyMonths": "{count, plural, one {1-month warranty} other {#-month warranty}}",
       "warrantyThisSub": "On this product",
-      "returns": "30-day returns",
+      "returns": "Returns within 30 days of delivery",
       "returnsSub": "Terms in our Refund Policy",
       "delivery": "Free standard delivery",
       "deliverySub": "Dispatched within 1–2 working days"
@@ -144,7 +144,7 @@
   },
   "plp": {
     "title": "Tech & accessories",
-    "subtitle": "Every product comes with a warranty and 30-day returns.",
+    "subtitle": "A warranty on most devices, and returns within 30 days of delivery.",
     "resultsCount": "{count, plural, one {# product} other {# products}}",
     "filters": "Filters",
     "clearFilters": "Clear all",
@@ -234,7 +234,7 @@
     "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015.",
     "trustNoPrepay": "No prepayment",
     "trustInspect": "Inspect before you pay",
-    "trustReturns": "30-day returns"
+    "trustReturns": "Returns within 30 days of delivery"
   },
   "dashboard": {
     "title": "CEO Dashboard",
@@ -400,7 +400,7 @@
           "title": "Returning a product with no defect",
           "body": [
             [
-              "Within 30 days: you get a full refund if the product is in its original, resalable condition, with its full packaging and accessories.",
+              "Within 30 days of delivery: you get a full refund if the product is in its original, resalable condition, with its full packaging and accessories.",
               "After 30 days and up to 3 months: you get a full refund only if the product is 100% factory-sealed and unused."
             ],
             "You pay the return shipping."
@@ -410,7 +410,7 @@
           "title": "If the product is defective",
           "body": [
             [
-              "Within 30 days: you choose a new sealed unit, an exchange for another product (you pay the difference), or a full refund.",
+              "Within 30 days of delivery: you choose a new sealed unit, an exchange for another product (you pay the difference), or a full refund.",
               "Months 2 to 6: we replace it with a new unit.",
               "Month 7 to the end of the warranty: we replace it with a certified open-box unit, or with a new one if none is available."
             ],

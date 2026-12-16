@@ -5,3 +5,8 @@ export const SUPPORT_EMAIL = "support@levelxeg.com";
 
 /** Mobile number, 01XXXXXXXXX. It is on WhatsApp too, which is how the footer shows it. */
 export const SUPPORT_PHONE = "01006521212";
+
+/** The store's social accounts, shown as icons in the footer. The Facebook one is the share
+    link the owner gave: it opens the "Level X" page and does not depend on the page's username. */
+export const FACEBOOK_URL = "https://www.facebook.com/share/19yoUMZnxB/";
+export const INSTAGRAM_URL = "https://www.instagram.com/levelxegypt";
