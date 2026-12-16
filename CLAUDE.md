@@ -290,8 +290,9 @@ success screen.
   with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
   can name the item. Cancelling an order does **not** put the stock back.
 - **New-order emails** (migration `0014` + `supabase/functions/new-order-alert`): one to the
-  store, one to the customer when they left an address. Setup steps are in that folder's README. ⚠️ On 2026-12-15 `0014` had not been applied and the
-  function was not deployed — check the live project before relying on them.
+  store, one to the customer when they left an address. Live since 2026-12-16; setup and where to look when an email
+  does not arrive are in that folder's README. Changing the function's code here does nothing
+  until it is deployed again.
 - **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
   mobiles only (010/011/012/015), stored as `01XXXXXXXXX`.
 - **Signed-in customers** get the form filled in (`lib/checkout-details.ts`): name and email
