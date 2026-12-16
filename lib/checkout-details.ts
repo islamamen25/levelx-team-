@@ -64,5 +64,10 @@ export function fillBlanks(typed: CheckoutDetails, saved: CheckoutDetails): Chec
   for (const key of Object.keys(saved) as (keyof CheckoutDetails)[]) {
     merged[key] = typed[key] || saved[key];
   }
+  // The saved address is in the saved governorate, no use in another one.
+  if (merged.governorate !== saved.governorate) {
+    merged.city = typed.city;
+    merged.address = typed.address;
+  }
   return merged;
 }

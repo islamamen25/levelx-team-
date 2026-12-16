@@ -295,6 +295,9 @@ success screen.
   until it is deployed again.
 - **Phone numbers** go through `lib/phone.ts` in the browser and in the API: Egyptian
   mobiles only (010/011/012/015), stored as `01XXXXXXXXX`.
+- **City / area** is a list that follows the governorate (`lib/egypt-areas.ts`), plus "another
+  area" typed by hand, so `orders.city` can hold any text. It stores the Arabic name in both
+  languages. The delivery fee depends on the governorate only.
 - **Signed-in customers** get the form filled in (`lib/checkout-details.ts`): name and email
   from sign-up, phone and address from their last order, kept in Supabase Auth
   `user_metadata.delivery`. The customer can edit that data, so never base a permission on it.

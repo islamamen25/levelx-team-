@@ -13,6 +13,7 @@ import { computeShipping, type DeliveryConfig } from "@/lib/delivery";
 import { describeColor } from "@/lib/colors";
 import { EGYPT_GOVERNORATES } from "@/lib/egypt-governorates";
 import type { User } from "@supabase/supabase-js";
+import { AreaField } from "@/components/checkout/area-field";
 import { BidiName } from "@/components/ui/bidi-name";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +91,18 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setDetails((d) => ({ ...d, [key]: e.target.value })),
     };
+  }
+
+  /** The area goes with the old governorate, and so does a street filled in from the last
+   *  order: left there, it is easy to overlook. One typed just now is kept. */
+  function changeGovernorate(next: string) {
+    const savedStreet = user && savedDetails(user).address;
+    setDetails((d) => ({
+      ...d,
+      governorate: next,
+      city: "",
+      address: d.address === savedStreet ? "" : d.address,
+    }));
   }
 
   /** "Excellent · 128GB · Black", leaving out whatever the product does not have. */
@@ -450,16 +463,13 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 {t("shipping")}
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label htmlFor="address" className={labelClass}>{t("address")}</label>
-                  <input {...field("address")} required type="text" autoComplete="street-address" className={inputClass} />
-                </div>
                 <div>
                   {/* Governorate drives the delivery fee — see computeShipping() and
                       the store's Delivery settings. Controlled so the summary updates live. */}
                   <label htmlFor="governorate" className={labelClass}>{t("governorate")}</label>
                   <select
                     {...field("governorate")}
+                    onChange={(e) => changeGovernorate(e.target.value)}
                     required
                     className={inputClass}
                   >
@@ -473,7 +483,17 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                 </div>
                 <div>
                   <label htmlFor="city" className={labelClass}>{t("city")}</label>
-                  <input {...field("city")} required type="text" autoComplete="address-level2" className={inputClass} />
+                  <AreaField
+                    key={governorate}
+                    governorate={governorate}
+                    value={details.city}
+                    onChange={(city) => setDetails((d) => ({ ...d, city }))}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="address" className={labelClass}>{t("address")}</label>
+                  <input {...field("address")} required type="text" autoComplete="street-address" placeholder={t("addressPlaceholder")} className={inputClass} />
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="notes" className={labelClass}>{t("notes")}</label>
