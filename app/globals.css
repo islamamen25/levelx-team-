@@ -76,6 +76,12 @@
   /* ── Logo ── the diamond at the heart of the X mark (components/layout/logo.tsx). */
   --color-brand-volt: var(--color-accent-lime);
 
+  /* ── Social marks ── each network's own colour, shown only on hover of its mark in the
+        footer (components/layout/footer.tsx). The marks rest in Graphite. */
+  --color-social-facebook:  oklch(0.564 0.240 261.2);  /* #0866FF */
+  --color-social-instagram: oklch(0.639 0.256 9.6);    /* #FF0069 */
+  --color-social-whatsapp:  oklch(0.761 0.201 149.7);  /* #25D366 */
+
   /* ── Discount / product badges (components/ui/discount-badge.tsx) ── */
   --color-badge:    oklch(0.190 0.005 248.1);  /* #121416  default badge fill */
   --color-on-badge: oklch(0.8925 0.2143 123.2);  /* #C1F11D  badge text on Graphite */
