@@ -73,6 +73,12 @@ export function OrderTable({ initialOrders, locale }: OrderTableProps) {
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ status }),
       });
+      if (res.status === 409) {
+        setError(isAr
+          ? "مينفعش الطلب يرجع: منتجاته مابقاش ليها مخزون كفاية."
+          : "This order can't be reopened: there is not enough stock left for its items.");
+        return;
+      }
       if (!res.ok) throw new Error("failed");
       // Re-fetch from the server rather than patching local state, so the row
       // always shows what the DB actually holds.

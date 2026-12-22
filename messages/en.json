@@ -230,6 +230,8 @@
     "errorStock": "Only {count} of {name} left in stock, so we lowered the quantity. Check the total and confirm again — your order was not placed yet.",
     "errorSoldOut": "{name} just sold out. Remove it from your basket and try again — your order was not placed.",
     "errorRateLimited": "Too many attempts. Please wait a minute and try again — your order was not placed.",
+    "errorTooLarge": "One order can hold up to 10 of the same item and 20 items in total. Please lower the quantity, or message us on WhatsApp for larger orders — your order was not placed.",
+    "errorOrderLimit": "You have reached the order limit for now. To order again, message us on WhatsApp — your order was not placed.",
     "errorValidation": "Please check your details — some fields need fixing before we can place the order.",
     "errorPhone": "Enter an Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015.",
     "trustNoPrepay": "No prepayment",

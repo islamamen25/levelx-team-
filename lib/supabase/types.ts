@@ -201,6 +201,7 @@ export type Database = {
           postal_code: string | null
           shipping: number
           status: Database["public"]["Enums"]["order_status"]
+          stock_taken: boolean | null
           subtotal: number
           total: number
           updated_at: string
@@ -221,6 +222,7 @@ export type Database = {
           postal_code?: string | null
           shipping?: number
           status?: Database["public"]["Enums"]["order_status"]
+          stock_taken?: boolean | null
           subtotal: number
           total: number
           updated_at?: string
@@ -241,6 +243,7 @@ export type Database = {
           postal_code?: string | null
           shipping?: number
           status?: Database["public"]["Enums"]["order_status"]
+          stock_taken?: boolean | null
           subtotal?: number
           total?: number
           updated_at?: string
@@ -622,6 +625,22 @@ export type Database = {
       }
       get_category_tree: { Args: { _lang?: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
+      place_cod_order: {
+        Args: {
+          p_address: string
+          p_city: string
+          p_client_key: string
+          p_customer_name: string
+          p_email?: string
+          p_governorate?: string
+          p_items?: Json
+          p_notes?: string
+          p_phone: string
+          p_postal_code?: string
+          p_server_secret: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       order_status:
