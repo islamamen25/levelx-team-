@@ -12,7 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { openai, type OpenAILanguageModelResponsesOptions } from "@ai-sdk/openai";
 import { z } from "zod";
 import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
 import { createSearchProductsTool } from "@/lib/tools/search-products";
@@ -121,7 +121,12 @@ export async function POST(req: NextRequest) {
   // ── 4. AI call with full error handling ───────────────────────────────────
   try {
     const result = streamText({
-      model: openai("gpt-4o-mini"),
+      model: openai("gpt-6-luna"),
+      // Low effort keeps replies quick and cheap. This version of @ai-sdk/openai does not know
+      // gpt-6 as a reasoning model and would drop the effort setting without forceReasoning.
+      providerOptions: {
+        openai: { reasoningEffort: "low", forceReasoning: true } satisfies OpenAILanguageModelResponsesOptions,
+      },
       system: `You are the LevelX shopping concierge — a high-end electronics expert in the spirit of an Apple Store specialist serving the Egyptian market.
 Speak with the calm authority of someone who knows the catalogue cold: confident, concise, never pushy.
 Diagnose the customer's intent first (use case, budget, must-have specs), THEN call the search_products tool with a clear natural-language intent — never a bare keyword.
