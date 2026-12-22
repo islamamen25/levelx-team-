@@ -22,6 +22,8 @@ export type ChatProduct = {
 export type ChatSearchResult = {
   count: number;
   products: ChatProduct[];
+  /** Nothing matched within the budget: these cost more, cheapest first. */
+  overBudget?: true;
   /** When nothing matched: what the store does sell, so the assistant can say so. */
   availableCategories?: string[];
 };
@@ -129,6 +131,13 @@ export async function searchForChat(
 
   const products = found.slice(0, limit).map((e) => e.product);
   if (products.length > 0) return { count: products.length, products };
+  if (maxPrice) {
+    const dearer = rank(catalogue, intent)
+      .map((e) => e.product)
+      .sort((a, b) => a.price - b.price)
+      .slice(0, limit);
+    if (dearer.length > 0) return { count: dearer.length, products: dearer, overBudget: true };
+  }
   return {
     count: 0,
     products: [],
