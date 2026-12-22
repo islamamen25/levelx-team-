@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { streamText, stepCountIs } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
+import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
 import { searchProductsTool } from "@/lib/tools/search-products";
 import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 import {
@@ -24,12 +25,16 @@ import {
 } from "@/lib/ai-budget";
 
 // ── Zod: strict input schema ──────────────────────────────────────────────────
+// Only the two roles the widget sends. "system" would let a visitor add instructions to the
+// assistant, and tool results would let them invent products and prices; the server supplies
+// both itself. "assistant" text can still be faked, since the history lives in the browser,
+// but it is only text with the same limits, and the faker is the only one who sees the reply.
 const MessageSchema = z.object({
-  role:    z.enum(["user", "assistant", "system"]),
+  role:    z.enum(["user", "assistant"]),
   content: z
     .string()
     .min(1)
-    .max(2000, "Message too long")              // prevent token stuffing
+    .max(MAX_CHAT_CHARS, "Message too long")            // prevent token stuffing
     .transform((s) => s.replace(/<[^>]*>/g, "").trim()),  // strip HTML tags
 });
 
@@ -37,7 +42,7 @@ const ChatRequestSchema = z.object({
   messages: z
     .array(MessageSchema)
     .min(1)
-    .max(20, "Too many messages in context")    // prevent context stuffing
+    .max(MAX_CHAT_MESSAGES, "Too many messages in context")  // prevent context stuffing
     .refine(
       (msgs) => msgs.at(-1)?.role === "user",
       "Last message must be from user"
