@@ -7,11 +7,12 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ProductSelectorModal } from "@/components/admin/product-selector-modal";
 import {
-  ChoicePicker, ImageField, isInternalPath, LIME_NOTICE, LinkError, SURFACE_SAMPLE, SurfacePicker, TextPair,
+  ChoicePicker, ImageField, LIME_NOTICE, LinkError, SURFACE_SAMPLE, SurfacePicker, TextPair,
 } from "@/components/admin/section-content-editor";
 import type { PageSection } from "@/components/admin/section-manager";
 import type { SearchProduct } from "@/app/api/admin/products/search/route";
 import { uploadCustomerVideo } from "@/lib/admin-upload";
+import { isInternalPath } from "@/lib/safe-redirect";
 import {
   hasStoryContent, MAX_STORIES, PROMO_TEXT_LIMITS, STORY_TEXT_LIMITS,
   type CustomerStory, type PromoContent, type PromoImageFit,

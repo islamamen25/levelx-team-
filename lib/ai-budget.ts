@@ -16,8 +16,6 @@
  *   MAX_RPM = 20 requests / IP / min
  */
 
-import { createSupabasePublicClient } from "@/lib/supabase/server";
-
 // ── Configuration ─────────────────────────────────────────────────────────────
 const SOFT_CAP_TOKENS  =  50_000;
 const HARD_CAP_TOKENS  = 100_000;
@@ -42,11 +40,6 @@ export interface BudgetCheckResult {
   tokensUsed:    number;
   tokensRemaining: number;
   reason?:       string;
-}
-
-export interface FallbackResponse {
-  role:    "assistant";
-  content: string;
 }
 
 // ── In-memory store ───────────────────────────────────────────────────────────
@@ -167,67 +160,5 @@ export function recordAiFailure(ip: string, error: unknown): void {
     // Probe failed — back to OPEN
     entry.circuitState = "OPEN";
     entry.openedAt     = Date.now();
-  }
-}
-
-// ── Deterministic fallback ────────────────────────────────────────────────────
-/**
- * Returns a non-AI, deterministic product suggestion response.
- * Used when the circuit is OPEN. Fetches top products from Supabase.
- * Never throws — always returns a valid UX response.
- */
-export async function getAiFallbackResponse(userMessage: string): Promise<FallbackResponse> {
-  try {
-    const q = userMessage.toLowerCase();
-    const keywords = q.split(/\s+/).filter((w) => w.length > 2);
-
-    // Created per call rather than at module scope: this runs only when the
-    // circuit is OPEN, so there is no reason to hold a client open otherwise.
-    let query = createSupabasePublicClient()
-      .from("products")
-      .select("id, name, brand, slug, variants(price, sale_price, condition)")
-      .eq("is_active", true)
-      .limit(10);
-
-    // Keyword search on name/brand
-    if (keywords.length) {
-      query = query.or(
-        keywords.map((k) => `name.ilike.%${k}%,brand.ilike.%${k}%`).join(",")
-      );
-    }
-
-    const { data } = await query;
-    const picks = (data ?? []).slice(0, 3);
-
-    if (picks.length === 0) {
-      return {
-        role: "assistant",
-        content:
-          "I'd love to help! Browse our full [product catalogue](/products) for great deals.\n\n" +
-          "_Our AI assistant is temporarily unavailable. We'll be back shortly._",
-      };
-    }
-
-    const lines = picks.map((p) => {
-      const variants = (p.variants as { price: number; sale_price: number | null; condition: string }[]) ?? [];
-      const minPrice = variants.length ? Math.min(...variants.map((v) => v.sale_price ?? v.price)) : 0;
-      const topCond  = variants[0]?.condition ?? "Good";
-      return `• **[${p.name}](/products/${p.slug})** — from EGP ${minPrice.toLocaleString()} (${topCond})`;
-    });
-
-    return {
-      role: "assistant",
-      content:
-        `Here are some great options:\n\n${lines.join("\n")}\n\n` +
-        `Most devices come with a **warranty** (the period is on the product page), and you can **return within 30 days of delivery** — the terms are in our [Refund Policy](/returns).\n\n` +
-        `_Our AI assistant is temporarily unavailable — showing curated recommendations instead._`,
-    };
-  } catch {
-    return {
-      role: "assistant",
-      content:
-        "I'd love to help! Browse our full [product catalogue](/products) for great deals.\n\n" +
-        "_Our AI assistant is temporarily unavailable. We'll be back shortly._",
-    };
   }
 }

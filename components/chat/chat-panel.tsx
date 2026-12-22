@@ -13,10 +13,34 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { X, Send, MessageCircle } from "lucide-react";
 import { ChatMessage } from "./chat-message";
+import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
+
+/** The history as /api/chat takes it: plain text only (no tool results), the latest
+    messages, each within the length limit. Without this, useChat sends its own message
+    format, which the API refuses. */
+function toApiMessages(messages: UIMessage[]) {
+  return messages
+    .map((m) => ({
+      role: m.role,
+      content: m.parts
+        .map((p) => (p.type === "text" ? p.text : ""))
+        .join("")
+        .trim()
+        .slice(0, MAX_CHAT_CHARS),
+    }))
+    .filter((m) => m.content)
+    .slice(-MAX_CHAT_MESSAGES);
+}
+
+const transport = new DefaultChatTransport({
+  api: "/api/chat",
+  prepareSendMessagesRequest: ({ messages, body }) => ({ body: { ...body, messages: toApiMessages(messages) } }),
+});
 
 interface ChatPanelProps {
   isOpen:  boolean;
@@ -32,12 +56,14 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
 
   // AI SDK v4: manage input locally, call sendMessage on submit
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat();
+  const { messages, sendMessage, status, error } = useChat({ transport });
+
+  const isBusy = status === "submitted" || status === "streaming";
 
   const handleSend = () => {
     const text = input.trim();
-    if (!text || status === "streaming") return;
-    sendMessage({ text });
+    if (!text || isBusy) return;
+    sendMessage({ text }, { body: { locale } });
     setInput("");
   };
 
@@ -46,7 +72,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, status]);
 
   // Focus input when panel opens
   useEffect(() => {
@@ -70,7 +96,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           type="button"
           onClick={onClose}
           className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/20 hover:text-white"
-          aria-label="Close"
+          aria-label={t("close")}
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -89,7 +115,15 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} locale={locale} />
           ))}
-          {status === "streaming" && (
+          {error && (
+            <div role="alert" className="flex justify-start">
+              <p className="max-w-[85%] rounded-2xl bg-[var(--color-obsidian)] px-4 py-3 text-sm leading-relaxed text-status-danger">
+                {/* A refused request carries the API's own text; only the rate limit is told apart. */}
+                {t(error.message.includes("Too many requests") ? "tooMany" : "error")}
+              </p>
+            </div>
+          )}
+          {isBusy && (
             <div className="flex justify-start">
               <div className="flex items-center gap-1 rounded-2xl bg-[var(--color-obsidian)] px-4 py-3">
                 <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "0ms" }} />
@@ -112,12 +146,13 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            maxLength={MAX_CHAT_CHARS}
             placeholder={t("placeholder")}
             className="flex-1 rounded-xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] outline-none transition-colors placeholder:text-[var(--color-slate)] focus:border-[var(--color-action)]"
           />
           <button
             type="submit"
-            disabled={!input.trim() || status === "streaming"}
+            disabled={!input.trim() || isBusy}
             className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-action)] text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-40"
             aria-label={t("send")}
           >
