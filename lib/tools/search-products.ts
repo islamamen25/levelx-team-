@@ -18,12 +18,17 @@ export const createSearchProductsTool = (locale: "en" | "ar") =>
         .string()
         .min(2)
         .max(500)
-        .describe('The kind of product plus brand or key specs, e.g. "wireless power bank 10000mAh". No prices here.'),
+        .describe(
+          'Two to six words: the kind of product plus brand or key specs, e.g. "wireless power bank 10000mAh" ' +
+            'or "car charger"; for an iPhone cable, "Lightning cable iPhone". Only what the customer asked for: no specs they did not mention, no prices or explanations.',
+        ),
+      // Not just optional: OpenAI makes every field required, and with no way to say
+      // "none" the model invents a price (0.015 EGP), which hides every product.
       maxPrice: z
         .number()
         .positive()
-        .optional()
-        .describe("Optional EGP price ceiling extracted from the user's message"),
+        .nullish()
+        .describe("The customer's budget in EGP, only if they stated one. Otherwise null."),
     }),
-    execute: ({ intent, maxPrice }) => searchForChat(intent, { locale, maxPrice }),
+    execute: ({ intent, maxPrice }) => searchForChat(intent, { locale, maxPrice: maxPrice ?? undefined }),
   });
