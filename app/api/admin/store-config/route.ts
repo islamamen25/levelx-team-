@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { isRenderableImage } from "@/lib/images";
+import { isInternalPath } from "@/lib/safe-redirect";
 import { HERO_TEXT_LIMITS } from "@/lib/hero";
 import { MAX_PROMO_CARDS, MAX_STORIES, PROMO_KINDS, PROMO_TEXT_LIMITS, STORY_TEXT_LIMITS } from "@/lib/promo";
 import { isStoreVideo } from "@/lib/videos";
@@ -41,7 +42,7 @@ const hexColorField = z.union([
   z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex colour"),
 ]).optional();
 
-const internalPathField = z.string().regex(/^\/(?!\/)/, "Must be an internal path starting with /").optional();
+const internalPathField = z.string().refine(isInternalPath, "Must be an internal path starting with /").optional();
 
 const heroText = (field: keyof typeof HERO_TEXT_LIMITS) => z.string().max(HERO_TEXT_LIMITS[field]).optional();
 

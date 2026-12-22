@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toSquareWebp, toCutoutWebp, toBannerWebp } from "@/lib/image-client";
 import { isRenderableImage } from "@/lib/images";
+import { isInternalPath } from "@/lib/safe-redirect";
 import { uploadAdminImage } from "@/lib/admin-upload";
 import type { PageSection } from "@/components/admin/section-manager";
 import type {
@@ -402,14 +403,9 @@ function HeroTextPair({
   );
 }
 
-/** The same rule as the API's: a link to a page of this site, such as "/products". */
-export function isInternalPath(href: string | undefined): boolean {
-  return /^\/(?!\/)/.test(href?.trim() ?? "");
-}
-
 /** Shown under a link field once it holds something the save would reject. */
 export function LinkError({ href }: { href: string | undefined }) {
-  if (!href?.trim() || isInternalPath(href)) return null;
+  if (!href?.trim() || isInternalPath(href.trim())) return null;
   return <p className="text-[10px] text-red-600">Start the link with /, for example /products. The save fails otherwise.</p>;
 }
 
