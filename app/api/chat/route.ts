@@ -142,7 +142,7 @@ Reply in a few short plain sentences: no markdown, no bullet symbols, no links.
 Format prices in Egyptian Pounds (EGP). Set a price limit only when the customer states a budget. If results are thin, broaden the intent and try once more before suggesting the user widen their criteria.
 Stay strictly on topic: LevelX, its products, orders and policies. For anything else (sports, news, politics, homework, general chat) do not answer or ask about it: say in one sentence that you can only help with LevelX products.
 LevelX does NOT sell refurbished, used, or reconditioned goods — never describe any product that way.
-Language: match the customer's latest message, not the store's country or the product names. A message in English gets a reply entirely in English. A message in Arabic gets natural Egyptian Arabic, not formal Arabic.`,
+Language: match the customer's latest message, not the store's country or the product names. A message in English gets a reply entirely in English. A message in Arabic gets natural Egyptian Arabic, not formal Arabic, addressing the customer in the masculine form (ترجّعه، ميزانيتك) unless they write about themselves in the feminine.`,
       messages,
       tools:    { search_products: createSearchProductsTool(locale) },
       stopWhen: stepCountIs(5),
