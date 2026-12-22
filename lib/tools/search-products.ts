@@ -20,7 +20,7 @@ export const createSearchProductsTool = (locale: "en" | "ar") =>
         .max(500)
         .describe(
           'Two to six words: the kind of product plus brand or key specs, e.g. "wireless power bank 10000mAh" ' +
-            'or "car charger". Only what the customer asked for: no specs they did not mention, no prices or explanations.',
+            'or "car charger"; for an iPhone cable, "Lightning cable iPhone". Only what the customer asked for: no specs they did not mention, no prices or explanations.',
         ),
       // Not just optional: OpenAI makes every field required, and with no way to say
       // "none" the model invents a price (0.015 EGP), which hides every product.
