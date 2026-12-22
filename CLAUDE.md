@@ -105,6 +105,7 @@ No test runner is configured.
 | Import from | For |
 |---|---|
 | `lib/queries/{products,categories,orders}.ts` | **all** DB reads. Never query Supabase from a component. |
+| `lib/queries/chat-search.ts` | the chat assistant's product search: the catalogue itself (in stock only), with Meilisearch choosing the products when `MEILISEARCH_HOST` is set. Without `OPENAI_API_KEY`, or when the budget breaker is open, `/api/chat` streams a `data-fallback` part with matching products instead of an answer |
 | `lib/supabase/server.ts` | `createSupabaseServerClient()` (session/cookies) · `createSupabasePublicClient()` (anon, cacheable) |
 | `lib/supabase/require-admin.ts` | auth gate for every `api/admin/*` route |
 | `lib/supabase/types.ts` | generated `Database` type (752 lines — grep it, don't read it) |

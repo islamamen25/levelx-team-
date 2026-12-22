@@ -39,7 +39,7 @@ function toApiMessages(messages: UIMessage[]) {
 
 const transport = new DefaultChatTransport({
   api: "/api/chat",
-  prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: toApiMessages(messages) } }),
+  prepareSendMessagesRequest: ({ messages, body }) => ({ body: { ...body, messages: toApiMessages(messages) } }),
 });
 
 interface ChatPanelProps {
@@ -56,12 +56,14 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
 
   // AI SDK v4: manage input locally, call sendMessage on submit
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat({ transport });
+  const { messages, sendMessage, status, error } = useChat({ transport });
+
+  const isBusy = status === "submitted" || status === "streaming";
 
   const handleSend = () => {
     const text = input.trim();
-    if (!text || status === "streaming") return;
-    sendMessage({ text });
+    if (!text || isBusy) return;
+    sendMessage({ text }, { body: { locale } });
     setInput("");
   };
 
@@ -70,7 +72,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, status]);
 
   // Focus input when panel opens
   useEffect(() => {
@@ -94,7 +96,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           type="button"
           onClick={onClose}
           className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/20 hover:text-white"
-          aria-label="Close"
+          aria-label={t("close")}
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -113,7 +115,15 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} locale={locale} />
           ))}
-          {status === "streaming" && (
+          {error && (
+            <div role="alert" className="flex justify-start">
+              <p className="max-w-[85%] rounded-2xl bg-[var(--color-obsidian)] px-4 py-3 text-sm leading-relaxed text-status-danger">
+                {/* A refused request carries the API's own text; only the rate limit is told apart. */}
+                {t(error.message.includes("Too many requests") ? "tooMany" : "error")}
+              </p>
+            </div>
+          )}
+          {isBusy && (
             <div className="flex justify-start">
               <div className="flex items-center gap-1 rounded-2xl bg-[var(--color-obsidian)] px-4 py-3">
                 <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--color-action)]" style={{ animationDelay: "0ms" }} />
@@ -142,7 +152,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
           />
           <button
             type="submit"
-            disabled={!input.trim() || status === "streaming"}
+            disabled={!input.trim() || isBusy}
             className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-action)] text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-40"
             aria-label={t("send")}
           >

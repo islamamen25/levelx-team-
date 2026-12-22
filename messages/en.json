@@ -270,7 +270,14 @@
     "placeholder": "Ask about products...",
     "send": "Send",
     "thinking": "Thinking...",
-    "welcome": "Hi! I can help you find the right device or accessory. What are you looking for?"
+    "welcome": "Hi! I can help you find the right device or accessory. What are you looking for?",
+    "searching": "Searching products...",
+    "error": "Something went wrong and I couldn't answer. Please try again in a moment.",
+    "tooMany": "That's a lot of messages at once. Please wait a minute and try again.",
+    "fallback": "I can't chat right now, but these may help:",
+    "fallbackEmpty": "I can't chat right now. You can see everything we have on the products page.",
+    "browse": "Browse products",
+    "close": "Close"
   },
   "footer": {
     "tagline": "Electronics & accessories you can trust.",
