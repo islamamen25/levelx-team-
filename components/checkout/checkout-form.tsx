@@ -160,7 +160,9 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
         const short = data?.error === "INSUFFICIENT_STOCK"
           ? items.find((i) => i.variantId === data.variant_id)
           : undefined;
-        if (res.status === 429)      setError(t("errorRateLimited"));
+        if (data?.error === "ORDER_LIMIT")          setError(t("errorOrderLimit"));
+        else if (data?.error === "ORDER_TOO_LARGE") setError(t("errorTooLarge"));
+        else if (res.status === 429) setError(t("errorRateLimited"));
         else if (res.status === 422) {
           if (data?.error?.fieldErrors?.phone) rejectPhone();
           setError(t("errorValidation"));
@@ -300,8 +302,8 @@ export function CheckoutForm({ locale, delivery }: CheckoutFormProps) {
                         <Minus className="h-3 w-3" strokeWidth={2.5} />
                       </button>
                       <span className="w-5 text-center text-xs font-semibold text-ceramic">{item.qty}</span>
-                      {/* create_cod_order() REJECTS a quantity above the stock (or above
-                          99) rather than clamping, so letting the stepper run past it just
+                      {/* place_cod_order() REJECTS a quantity above the stock (or above
+                          MAX_QTY) rather than clamping, so letting the stepper run past it just
                           buys a failure after the whole form is filled in. */}
                       <button
                         type="button"

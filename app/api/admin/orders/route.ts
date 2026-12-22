@@ -4,6 +4,7 @@
 // immutable: an order is a historical record, and letting the dashboard rewrite
 // totals would defeat the server-side pricing in create_cod_order().
 
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/supabase/require-admin";
@@ -32,9 +33,16 @@ export async function PATCH(req: NextRequest) {
     .select("id, status")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    // Un-cancelling takes the stock again (migration 0015), and it may be sold by now.
+    if (error.message.includes("Insufficient stock")) {
+      return NextResponse.json({ error: "INSUFFICIENT_STOCK" }, { status: 409 });
+    }
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 
-  // No revalidateTag: the orders page is uncached (reads cookies), so it always
-  // reflects the DB on next load.
+  // The orders page is uncached, but cancelling returns stock and un-cancelling takes it,
+  // and product pages are cached for up to an hour.
+  revalidateTag("products", { expire: 0 });
   return NextResponse.json(data);
 }

@@ -98,7 +98,7 @@ No test runner is configured.
 
 ### API
 
-`/api/orders` (public POST → `create_cod_order` RPC) · `/api/admin/{orders,products,products/search,categories,store-config,upload,upload-video}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
+`/api/orders` (public POST → `place_cod_order` RPC) · `/api/admin/{orders,products,products/search,categories,store-config,upload,upload-video}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
 
 ### Modules
 
@@ -278,7 +278,7 @@ success screen.
 
 - **Tables:** `orders`, `order_items`. RLS: **no SELECT policy for `anon`** (customer PII
   must never be enumerable); admins get ALL via `is_admin()`.
-- **The only write path is `create_cod_order()`** — a `SECURITY DEFINER` RPC. Do not
+- **The only write path is `place_cod_order()` → `create_cod_order()`** — `SECURITY DEFINER` RPCs. Do not
   insert into `orders` directly from application code. It exists for two reasons:
   1. **Atomicity** — order + items in one transaction; a failure mid-way rolls back
      entirely rather than leaving an order with no items.
@@ -288,7 +288,9 @@ success screen.
 - **Stock** (migration `0013`, live since 2026-12-15): the RPC locks the variant rows, re-checks the stock and
   lowers `stock_quantity` in the same transaction. A shortage raises `Insufficient stock…`
   with `{variant_id, available}` in DETAIL, which `api/orders` returns as a 409 so checkout
-  can name the item. Cancelling an order does **not** put the stock back.
+  can name the item. Cancelling an order puts its stock back and un-cancelling takes it again
+  (trigger `orders_cancel_stock`, migration `0015`; `orders.stock_taken` is null on orders
+  placed before `0013`, which never took any).
 - **New-order emails** (migration `0014` + `supabase/functions/new-order-alert`): one to the
   store, one to the customer when they left an address. Live since 2026-12-16; setup and where to look when an email
   does not arrive are in that folder's README. Changing the function's code here does nothing
@@ -317,23 +319,19 @@ success screen.
 - Revenue on that screen counts **delivered orders only** — COD money is not real until
   the courier collects it.
 
-### ⚠️ Known gap — the RPC is reachable without the app
-`create_cod_order()` is granted to `anon` (guests must be able to order), which means it
-is also callable directly at `/rest/v1/rpc/create_cod_order` with the public anon key.
-**The rate limit in `app/api/orders/route.ts` only protects the app path, not that one.**
+### Fake orders (migrations `0015` + `0016`)
+An order takes stock at once, so fake ones could empty the shop. `place_cod_order()` only
+answers to `ORDER_SERVER_SECRET` (server env var; its twin is in Supabase Vault as
+`order_server_secret`), and enforces: 10 per item, 20 units per order, 3 orders per phone per
+day, 5 per hour and 10 per day per client. Change the limits there; `MAX_QTY` in
+`lib/cart-store.ts` mirrors the first one.
 
-Consequence: someone could script spam orders straight against Supabase, bypassing the
-5-per-minute cap. It is *nuisance* rather than financial risk — COD takes no money, prices
-cannot be forged, and no customer data leaks (there is no SELECT policy) — but it would
-pollute the orders table.
+**Going live, in this order:** run `0015` → put the secret in Vercel → deploy → place a test
+order → run `0016`, which stops the public key from calling `create_cod_order()`. Running
+`0016` early stops all orders on the old version. Until it has run, the gap is still open.
+Check: `select has_function_privilege('anon', 'public.create_cod_order(text,text,text,text,text,text,text,jsonb,text)', 'execute')`.
 
-Two Supabase advisor WARNs (`anon_/authenticated_security_definer_function_executable`)
-point at exactly this and are **expected**, not regressions — same category as the
-long-standing `is_admin()` WARN.
-
-Proper fix when it matters: `revoke execute on function create_cod_order(...) from anon,
-authenticated;` and have the API route call it with a `SUPABASE_SERVICE_ROLE_KEY` instead.
-That needs the key added to Vercel env, so it was deliberately not done as a drive-by.
+The advisor WARN about `place_cod_order` being callable by `anon` is expected.
 
 ---
 

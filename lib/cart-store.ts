@@ -27,8 +27,8 @@ export interface CartItem {
   qty: number;
 }
 
-/** Mirrors the per-line ceiling enforced inside create_cod_order() (migration 0005). */
-export const MAX_QTY = 99;
+/** Mirrors v_max_per_item inside place_cod_order() (migration 0015). */
+export const MAX_QTY = 10;
 
 /** The most of one variant a basket may hold. */
 export function cartLimit(stock: number | undefined): number {

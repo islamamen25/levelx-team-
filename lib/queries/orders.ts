@@ -18,7 +18,7 @@ export type OrderItemRow = {
   product_id:   string | null;
 };
 
-export type OrderRow = Database["public"]["Tables"]["orders"]["Row"] & {
+export type OrderRow = Omit<Database["public"]["Tables"]["orders"]["Row"], "stock_taken"> & {
   order_items: OrderItemRow[];
 };
 
