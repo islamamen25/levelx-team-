@@ -13,10 +13,34 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { X, Send, MessageCircle } from "lucide-react";
 import { ChatMessage } from "./chat-message";
+import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
+
+/** The history as /api/chat takes it: plain text only (no tool results), the latest
+    messages, each within the length limit. Without this, useChat sends its own message
+    format, which the API refuses. */
+function toApiMessages(messages: UIMessage[]) {
+  return messages
+    .map((m) => ({
+      role: m.role,
+      content: m.parts
+        .map((p) => (p.type === "text" ? p.text : ""))
+        .join("")
+        .trim()
+        .slice(0, MAX_CHAT_CHARS),
+    }))
+    .filter((m) => m.content)
+    .slice(-MAX_CHAT_MESSAGES);
+}
+
+const transport = new DefaultChatTransport({
+  api: "/api/chat",
+  prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: toApiMessages(messages) } }),
+});
 
 interface ChatPanelProps {
   isOpen:  boolean;
@@ -32,7 +56,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
 
   // AI SDK v4: manage input locally, call sendMessage on submit
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat();
+  const { messages, sendMessage, status } = useChat({ transport });
 
   const handleSend = () => {
     const text = input.trim();
@@ -112,6 +136,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            maxLength={MAX_CHAT_CHARS}
             placeholder={t("placeholder")}
             className="flex-1 rounded-xl border border-[var(--color-iron)] bg-[var(--color-obsidian)] px-4 py-2.5 text-sm text-[var(--color-ceramic)] outline-none transition-colors placeholder:text-[var(--color-slate)] focus:border-[var(--color-action)]"
           />
