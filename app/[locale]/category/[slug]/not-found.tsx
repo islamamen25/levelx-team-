@@ -1,3 +1,8 @@
+"use client";
+
+// A client component so that <Link> takes the locale from the page. On the server it reads
+// the request headers here (not-found gets no params), and that fails the build of every
+// category page.
 import { Link } from "@/i18n/navigation";
 
 export default function CategoryNotFound() {

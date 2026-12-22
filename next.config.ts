@@ -77,6 +77,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Keeps link prefetching as it was before Next 16.3. `true` becomes the default in the next
+  // major version: see node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md.
+  partialPrefetching: false,
   // Shared with the UI via lib/images.ts so a host can never be allowed in one place
   // and rejected in the other — that mismatch is what crashed the product page.
   images: {

@@ -4,7 +4,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 0. Pre-flight (read first)
-Next.js 16.2 has breaking changes from training data. **Before writing any Next/React code**, consult `node_modules/next/dist/docs/` for the relevant API. Heed deprecation notices.
+Next.js 16.5 has breaking changes from training data. **Before writing any Next/React code**, consult `node_modules/next/dist/docs/` for the relevant API. Heed deprecation notices.
 
 **Product data → Supabase:** any task that creates, imports, or updates rows in
 `products` / `variants` / `product_translations` — **read [`COWORK.md`](COWORK.md) first**.
@@ -27,7 +27,7 @@ Premium electronics & home appliances e-commerce — Egyptian market.
 ## 2. Tech Stack (Exact Versions)
 | Layer | Technology |
 |---|---|
-| Framework | Next.js **16.2** (App Router) + React **19.2** |
+| Framework | Next.js **16.5** (App Router) + React **19.2** |
 | Styling | Tailwind CSS **v4** + shadcn/ui (style `base-nova`, icons `lucide`) + GSAP + Lenis |
 | AI Layer | Vercel AI SDK **6.0** + OpenAI + Meilisearch (semantic vector search) |
 | Database | Supabase (PostgreSQL + RLS) — ref: `xeylyyfmcucphggqwxdv` |
@@ -328,7 +328,7 @@ day, 5 per hour and 10 per day per client. Change the limits there; `MAX_QTY` in
 
 **Going live, in this order:** run `0015` → put the secret in Vercel → deploy → place a test
 order → run `0016`, which stops the public key from calling `create_cod_order()`. Running
-`0016` early stops all orders on the old version. Until it has run, the gap is still open.
+`0016` early stops all orders on the old version. All done on the live DB 2026-12-22: gap closed.
 Check: `select has_function_privilege('anon', 'public.create_cod_order(text,text,text,text,text,text,text,jsonb,text)', 'execute')`.
 
 The advisor WARN about `place_cod_order` being callable by `anon` is expected.
