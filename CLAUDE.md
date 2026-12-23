@@ -328,9 +328,8 @@ success screen.
   their own (`orders_select_own`, `order_items_select_own`, migration `0017`).
 - **My orders** (`/[locale]/orders`, migration `0017`): shows orders placed while signed in. Guest
   orders and those from before `0017` have no owner, so they only appear in the dashboard. Someone
-  else's order number gives the same "not found" page as one that does not exist. Run `0017`
-  **before** deploying the page: without the column it fails. ⚠️ Built and tested on `levelx-test`
-  2026-12-23, **not yet on the live DB**: update this line when it is.
+  else's order number gives the same "not found" page as one that does not exist. `0017` is
+  on the live DB since 2026-12-23; the page needs its column.
 - **The only write path is `place_cod_order()` → `create_cod_order()`** — `SECURITY DEFINER` RPCs. Do not
   insert into `orders` directly from application code. It exists for two reasons:
   1. **Atomicity** — order + items in one transaction; a failure mid-way rolls back
