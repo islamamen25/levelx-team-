@@ -1,5 +1,5 @@
 // NOTE: no 'use cache' anywhere in this file — every query here reads cookies()
-// through the SSR client for the admin session, which is illegal inside a cache
+// through the SSR client for the session, which is illegal inside a cache
 // scope (this is the bug that broke /dashboard/catalog once; see CONTEXT.md §3).
 // Orders must be read live anyway: a stale order list is worse than a slow one.
 
@@ -18,7 +18,7 @@ export type OrderItemRow = {
   product_id:   string | null;
 };
 
-export type OrderRow = Omit<Database["public"]["Tables"]["orders"]["Row"], "stock_taken"> & {
+export type OrderRow = Omit<Database["public"]["Tables"]["orders"]["Row"], "stock_taken" | "user_id"> & {
   order_items: OrderItemRow[];
 };
 
@@ -43,4 +43,65 @@ export async function getOrdersAdmin(): Promise<OrderRow[]> {
 
   if (error) throw new Error(`getOrdersAdmin: ${error.message}`);
   return (data ?? []) as OrderRow[];
+}
+
+// ── The customer's own orders (/[locale]/orders) ──────────────────────────────
+
+/** What the customer needs to see. Nothing internal (ids, stock_taken, sku) is read. */
+export type MyOrderSummary = Pick<
+  OrderRow,
+  "order_number" | "status" | "total" | "created_at"
+> & {
+  order_items: Pick<OrderItemRow, "product_name" | "qty">[];
+};
+
+export type MyOrder = Pick<
+  OrderRow,
+  | "order_number" | "status" | "created_at"
+  | "subtotal" | "vat" | "shipping" | "total"
+  | "customer_name" | "phone" | "address" | "city" | "governorate" | "postal_code"
+> & {
+  order_items: Pick<OrderItemRow, "product_name" | "price" | "qty">[];
+};
+
+/**
+ * One customer's orders, newest first. `userId` comes from requireCustomer().
+ *
+ * RLS is the access control (orders_select_own, migration 0017): another customer's id
+ * here returns nothing. The filter is for admins, whose own policy shows them every order:
+ * without it "My orders" would list the whole store's.
+ */
+export async function getMyOrders(userId: string): Promise<MyOrderSummary[]> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select("order_number, status, total, created_at, order_items ( product_name, qty )")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .order("product_name", { referencedTable: "order_items" });
+
+  if (error) throw new Error(`getMyOrders: ${error.message}`);
+  return data;
+}
+
+/** One of the customer's orders. Null both when it does not exist and when it is someone
+ *  else's, so the page can't tell anyone which order numbers are real. */
+export async function getMyOrder(userId: string, orderNumber: string): Promise<MyOrder | null> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      `order_number, status, created_at, subtotal, vat, shipping, total,
+       customer_name, phone, address, city, governorate, postal_code,
+       order_items ( product_name, price, qty )`
+    )
+    .eq("user_id", userId)
+    .eq("order_number", orderNumber)
+    .order("product_name", { referencedTable: "order_items" })
+    .maybeSingle();
+
+  if (error) throw new Error(`getMyOrder: ${error.message}`);
+  return data;
 }

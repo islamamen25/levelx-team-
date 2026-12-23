@@ -51,7 +51,8 @@
     "checkEmailBody": "We sent a confirmation link to your email — follow it to activate your account.",
     "myAccount": "My account",
     "signedInAs": "Signed in as {email}",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "myOrders": "My orders"
   },
   "hero": {
     "tag": "Cash on delivery across Egypt",
@@ -238,6 +239,33 @@
     "trustInspect": "Inspect before you pay",
     "trustReturns": "Returns within 30 days of delivery"
   },
+  "orders": {
+    "title": "My orders",
+    "detailTitle": "Order details",
+    "empty": "No orders yet",
+    "emptySub": "Orders you place while signed in will show up here.",
+    "browse": "Browse products",
+    "moreItems": "{count, plural, one {and # more item} other {and # more items}}",
+    "back": "All my orders",
+    "items": "Items",
+    "quantity": "Qty: {qty}",
+    "subtotal": "Subtotal",
+    "vat": "VAT",
+    "delivery": "Delivery",
+    "deliveryFree": "Free",
+    "total": "Total",
+    "payment": "Cash on Delivery",
+    "address": "Delivery address",
+    "notFound": "Order not found",
+    "notFoundSub": "Check the order number, or open your orders below.",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "shipped": "On its way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
   "dashboard": {
     "title": "CEO Dashboard",
     "gmv": "Gross Merchandise Value",
@@ -311,7 +339,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "updated": "Last updated: 16 December 2026",
+      "updated": "Last updated: 23 December 2026",
       "intro": "This policy explains what personal data LevelX collects when you use our store, why we collect it, and the choices you have.",
       "sections": [
         {
@@ -319,7 +347,7 @@
           "body": [
             [
               "Your name, email address, phone number and delivery address.",
-              "Your order history.",
+              "Your order history. An order you place while signed in is linked to your account, so you can find it under “My orders”.",
               "Device and usage data, collected through cookies and analytics."
             ]
           ]

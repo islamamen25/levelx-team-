@@ -132,7 +132,11 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Suspense fallback={null}>
               <Footer locale={locale} />
             </Suspense>
-            <ChatWidget />
+            {/* Reads usePathname(), which a route such as orders/[number] only knows at
+                request time: without the boundary its build fails. */}
+            <Suspense fallback={null}>
+              <ChatWidget />
+            </Suspense>
           </SmoothScroll>
         </NextIntlClientProvider>
       </body>

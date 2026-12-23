@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { User } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { signOutAction } from "@/lib/auth-actions";
 
 interface Props {
@@ -10,11 +11,7 @@ interface Props {
   locale: string;
 }
 
-/**
- * Small popover for the signed-in state — just email + sign out. There is no
- * `/account` page yet (orders has no `user_id` to key one off — see the
- * customer-auth-drawer plan), so this deliberately doesn't link anywhere.
- */
+/** Small popover for the signed-in state: email, the customer's orders, sign out. */
 export function AccountMenu({ email, locale }: Props) {
   const t = useTranslations("auth");
   const [open, setOpen] = useState(false);
@@ -59,10 +56,18 @@ export function AccountMenu({ email, locale }: Props) {
           <p className="truncate px-2 py-1 text-xs text-[var(--color-slate)]">
             {t("signedInAs", { email })}
           </p>
+          <Link
+            href="/orders"
+            locale={locale as "en" | "ar"}
+            onClick={() => setOpen(false)}
+            className="mt-1 block rounded-lg px-2 py-2 text-start text-sm font-semibold text-[var(--color-ceramic)] hover:bg-[var(--color-graphite)]"
+          >
+            {t("myOrders")}
+          </Link>
           <form action={signOutAction.bind(null, locale)}>
             <button
               type="submit"
-              className="mt-1 w-full rounded-lg px-2 py-2 text-start text-sm font-semibold text-[var(--color-ceramic)] hover:bg-[var(--color-graphite)]"
+              className="w-full rounded-lg px-2 py-2 text-start text-sm font-semibold text-[var(--color-ceramic)] hover:bg-[var(--color-graphite)]"
             >
               {t("signOut")}
             </button>
