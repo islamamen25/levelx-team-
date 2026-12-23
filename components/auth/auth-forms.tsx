@@ -18,6 +18,9 @@ interface Props {
   defaultTab?: "signin" | "signup";
 }
 
+// The language goes to the actions as a form field. Do not use action.bind(null, locale) with
+// useActionState here: it makes a new action on every render, and a form sent without
+// JavaScript then rendered forever on the server until it ran out of memory.
 const initialState: AuthActionState = {};
 
 const inputClass =
@@ -51,50 +54,54 @@ export function AuthForms({ locale, next, defaultTab = "signin" }: Props) {
 
 function SignInPanel({ locale, next }: { locale: string; next: string }) {
   const t = useTranslations("auth");
-  const boundAction = signInAction.bind(null, locale);
-  const [state, formAction, isPending] = useActionState(boundAction, initialState);
+  const [state, formAction, isPending] = useActionState(signInAction, initialState);
 
+  // ForgotPassword is a form of its own, so it stays outside this one: React never gets the
+  // submit of a form inside a form, and the browser just reloads the page.
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <input type="hidden" name="next" value={next} />
+    <div className="flex flex-col gap-4">
+      <form action={formAction} className="flex flex-col gap-4">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="next" value={next} />
 
-      {state.error && (
-        <div className="rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">{state.error}</div>
-      )}
+        {state.error && (
+          <div className="rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">{state.error}</div>
+        )}
 
-      <div>
-        <label htmlFor="signin-email" className={labelClass}>
-          {t("email")}
-        </label>
-        <input
-          id="signin-email"
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          className={inputClass}
-        />
-      </div>
-      <div>
-        <label htmlFor="signin-password" className={labelClass}>
-          {t("password")}
-        </label>
-        <PasswordInput
-          id="signin-password"
-          name="password"
-          locale={locale}
-          required
-          autoComplete="current-password"
-        />
-      </div>
+        <div>
+          <label htmlFor="signin-email" className={labelClass}>
+            {t("email")}
+          </label>
+          <input
+            id="signin-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="signin-password" className={labelClass}>
+            {t("password")}
+          </label>
+          <PasswordInput
+            id="signin-password"
+            name="password"
+            locale={locale}
+            required
+            autoComplete="current-password"
+          />
+        </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-1 w-full rounded-full bg-[var(--color-action)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-50"
-      >
-        {isPending ? t("signingIn") : t("signInCta")}
-      </button>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="mt-1 w-full rounded-full bg-[var(--color-action)] py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-action-hover)] disabled:opacity-50"
+        >
+          {isPending ? t("signingIn") : t("signInCta")}
+        </button>
+      </form>
 
       <div className="flex justify-center">
         <ForgotPassword locale={locale} />
@@ -102,14 +109,13 @@ function SignInPanel({ locale, next }: { locale: string; next: string }) {
 
       <Divider label={t("or")} />
       <SocialAuthButtons next={next} />
-    </form>
+    </div>
   );
 }
 
 function SignUpPanel({ locale, next }: { locale: string; next: string }) {
   const t = useTranslations("auth");
-  const boundAction = signUpAction.bind(null, locale);
-  const [state, formAction, isPending] = useActionState(boundAction, initialState);
+  const [state, formAction, isPending] = useActionState(signUpAction, initialState);
 
   if (state.needsConfirmation) {
     return (
@@ -122,6 +128,7 @@ function SignUpPanel({ locale, next }: { locale: string; next: string }) {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="next" value={next} />
 
       {state.error && (

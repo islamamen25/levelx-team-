@@ -17,7 +17,7 @@ import { z } from "zod";
 import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
 import { createSearchProductsTool } from "@/lib/tools/search-products";
 import { searchForChat, type ChatProduct } from "@/lib/queries/chat-search";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { aiAndApiLimiter, checkRateLimit, getClientId, rateLimitHeaders } from "@/lib/rate-limit";
 import {
   checkAiBudget,
   recordAiSuccess,
@@ -50,9 +50,6 @@ const ChatRequestSchema = z.object({
   locale: z.enum(["en", "ar"]).default("en"),   // the page's language, for product names
 });
 
-// ── Rate limit config — per IP ────────────────────────────────────────────────
-const RATE_LIMIT = { limit: 10, windowMs: 60_000 } as const;   // 10 req/min
-
 /** A reply normally takes 2 to 5 seconds. Past this the customer gets the error text
     instead of waiting for as long as the server allows. */
 const CHAT_TIMEOUT_MS = 30_000;
@@ -79,8 +76,8 @@ export async function POST(req: NextRequest) {
   const ip = getClientId(req);
 
   // ── 1. Rate limiting ──────────────────────────────────────────────────────
-  const rl = rateLimit(`chat:${ip}`, RATE_LIMIT);
-  if (!rl.allowed) {
+  const rl = await checkRateLimit(aiAndApiLimiter, { scope: "chat" });
+  if (!rl.success) {
     return NextResponse.json(
       { error: "Too many requests. Please wait before sending another message." },
       { status: 429, headers: rateLimitHeaders(rl) }

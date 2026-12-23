@@ -50,7 +50,7 @@ function safeSlug(input: string): string {
 
 export async function POST(req: NextRequest) {
   const rl = rateLimit(`upload:${getClientId(req)}`, RL_UPLOAD);
-  if (!rl.allowed) {
+  if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
   }
 

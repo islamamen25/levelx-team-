@@ -5,13 +5,13 @@
  *   → { count, products: [...] }
  *
  * Backed by Meilisearch hybrid (text + OpenAI embedding) search. Per-IP
- * rate-limited (60 req/min). Never throws raw — degrades to empty results.
+ * rate-limited (aiAndApiLimiter: each search pays for an embedding). Never throws raw — degrades to empty results.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { vectorSearchProducts } from "@/lib/meilisearch";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { aiAndApiLimiter, checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 const BodySchema = z.object({
   query:    z.string().min(1).max(500).transform((s) => s.replace(/<[^>]*>/g, "").trim()),
@@ -19,13 +19,9 @@ const BodySchema = z.object({
   category: z.string().min(1).max(60).optional(),
 });
 
-const RATE_LIMIT = { limit: 60, windowMs: 60_000 } as const;
-
 export async function POST(req: NextRequest) {
-  const ip = getClientId(req);
-
-  const rl = rateLimit(`semantic:${ip}`, RATE_LIMIT);
-  if (!rl.allowed) {
+  const rl = await checkRateLimit(aiAndApiLimiter, { scope: "semantic" });
+  if (!rl.success) {
     return NextResponse.json(
       { error: "Too many requests" },
       { status: 429, headers: rateLimitHeaders(rl) }

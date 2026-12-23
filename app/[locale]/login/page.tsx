@@ -1,4 +1,5 @@
 import { AuthForms } from "@/components/auth/auth-forms";
+import { rateLimitMessage } from "@/lib/rate-limit-message";
 import { sanitizeNextPath } from "@/lib/safe-redirect";
 
 type Props = {
@@ -42,7 +43,12 @@ export default async function LoginPage({ params, searchParams }: Props) {
               : "This link was already used or has expired. Try signing in: your account may be active."}
           </div>
         )}
-        {error && error !== "link" && (
+        {error === "rate" && (
+          <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">
+            {rateLimitMessage(locale)}
+          </div>
+        )}
+        {error && error !== "link" && error !== "rate" && (
           <div className="mb-4 rounded-lg bg-bg-card px-3 py-2 text-sm text-status-danger">
             {locale === "ar"
               ? "تعذّر تسجيل الدخول — حاول مرة أخرى"

@@ -24,7 +24,7 @@ const Body = z.object({
 
 export async function POST(req: NextRequest) {
   const rl = rateLimit(`upload-video:${getClientId(req)}`, RL);
-  if (!rl.allowed) {
+  if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
   }
 

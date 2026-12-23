@@ -188,7 +188,7 @@ function apiError(msg: string, status = 400, details?: unknown) {
 // ── GET /api/admin/store-config ───────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   const rl = rateLimit(`config:read:${getClientId(req)}`, RL_READ);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
@@ -207,7 +207,7 @@ export async function GET(req: NextRequest) {
 // ── PATCH /api/admin/store-config ─────────────────────────────────────────────
 export async function PATCH(req: NextRequest) {
   const rl = rateLimit(`config:write:${getClientId(req)}`, RL_WRITE);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;

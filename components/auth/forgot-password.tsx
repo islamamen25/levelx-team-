@@ -1,20 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/types";
-
-// Deliberately NOT the shared `supabase` singleton from lib/supabase.ts.
-// That one uses default auth options; this form needs persistSession: false,
-// because asking for a reset link must never write a session to storage — the
-// user is unauthenticated and stays that way until they follow the email link.
-// Leave it separate. See reset-password-form.tsx, which *does* want the shared
-// client precisely because it needs the opposite behaviour.
-const supabase = createClient<Database>(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  { auth: { persistSession: false } },
-);
+import { requestPasswordResetAction } from "@/lib/auth-actions";
 
 interface Props {
   locale: string;
@@ -30,20 +17,15 @@ export function ForgotPassword({ locale }: Props) {
     e.preventDefault();
     setStatus("loading");
 
-    // Send the user back to our own reset page rather than the project's
-    // Site URL, so the recovery link lands somewhere that can actually
-    // set a new password.
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/${locale}/reset-password`,
-    });
+    // Sent by the server, where the number of attempts is limited.
+    const { error } = await requestPasswordResetAction(locale === "ar" ? "ar" : "en", email)
+      .catch(() => ({
+        error: locale === "ar" ? "حدث خطأ ما — حاول مرة أخرى" : "Something went wrong — please try again",
+      }));
 
     if (error) {
       setStatus("error");
-      setErrorMsg(
-        locale === "ar"
-          ? "تعذّر إرسال الرابط — تأكد من البريد أو حاول لاحقاً (قد يكون حد الإرسال قد استُنفد)"
-          : "Could not send the link — check the email, or try later (send limit may be reached)",
-      );
+      setErrorMsg(error);
       return;
     }
 
