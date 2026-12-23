@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
+import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { isRenderableImage } from "@/lib/images";
 import { isInternalPath } from "@/lib/safe-redirect";
@@ -187,7 +188,7 @@ function apiError(msg: string, status = 400, details?: unknown) {
 
 // ── GET /api/admin/store-config ───────────────────────────────────────────────
 export async function GET(req: NextRequest) {
-  const rl = rateLimit(`config:read:${getClientId(req)}`, RL_READ);
+  const rl = rateLimit(`config:read:${getClientIp(req)}`, RL_READ);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
@@ -206,7 +207,7 @@ export async function GET(req: NextRequest) {
 
 // ── PATCH /api/admin/store-config ─────────────────────────────────────────────
 export async function PATCH(req: NextRequest) {
-  const rl = rateLimit(`config:write:${getClientId(req)}`, RL_WRITE);
+  const rl = rateLimit(`config:write:${getClientIp(req)}`, RL_WRITE);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();

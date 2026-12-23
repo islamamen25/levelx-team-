@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
+import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 // Rate limits: read ops are generous (browsing), writes are strict
@@ -149,7 +150,7 @@ function validationDetails(error: z.ZodError) {
 
 // ── GET /api/admin/products ───────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
-  const rl = rateLimit(`products:read:${getClientId(req)}`, RL_READ);
+  const rl = rateLimit(`products:read:${getClientIp(req)}`, RL_READ);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
@@ -202,7 +203,7 @@ export async function GET(req: NextRequest) {
 
 // ── POST /api/admin/products ──────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
+  const rl = rateLimit(`products:write:${getClientIp(req)}`, RL_WRITE);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
@@ -268,7 +269,7 @@ export async function POST(req: NextRequest) {
 
 // ── PATCH /api/admin/products?id=<uuid> ───────────────────────────────────────
 export async function PATCH(req: NextRequest) {
-  const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
+  const rl = rateLimit(`products:write:${getClientIp(req)}`, RL_WRITE);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
@@ -371,7 +372,7 @@ export async function PATCH(req: NextRequest) {
 
 // ── DELETE /api/admin/products?id=<uuid> ─────────────────────────────────────
 export async function DELETE(req: NextRequest) {
-  const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
+  const rl = rateLimit(`products:write:${getClientIp(req)}`, RL_WRITE);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();

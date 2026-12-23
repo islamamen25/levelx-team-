@@ -15,7 +15,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { normalizeEgyptMobile } from "@/lib/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { checkRateLimit, checkoutLimiter, clientNetwork, getClientId, rateLimitHeaders } from "@/lib/rate-limit";
+import { clientNetwork, getClientIp } from "@/lib/get-client-ip";
+import { checkRateLimit, checkoutLimiter, rateLimitHeaders } from "@/lib/rate-limit";
 
 const UuidLike = z
   .string()
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await supabase.rpc("place_cod_order", {
     p_server_secret: secret,
-    p_client_key:    clientKey(getClientId(req), secret),
+    p_client_key:    clientKey(getClientIp(req), secret),
     p_customer_name: o.customer_name,
     p_phone:         o.phone,
     p_address:       o.address,

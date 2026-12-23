@@ -67,10 +67,11 @@ const securityHeaders = [
   // to any future injected script.
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 
-  // No `includeSubDomains` and no `preload` — both are effectively one-way for
-  // a domain, and this project's DNS/subdomain layout was not verified here.
-  // Add them deliberately once you know every subdomain is HTTPS-only.
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  // Two years, every subdomain. Any subdomain of the store's domain must therefore answer
+  // over HTTPS, wherever it is hosted. `preload` only declares consent: nothing happens until
+  // the domain is submitted at hstspreload.org, which takes months to undo.
+  // Checks to make first: SECURITY_NETWORK_SETUP.md.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 
   { key: "Content-Security-Policy-Report-Only", value: csp },
 ];

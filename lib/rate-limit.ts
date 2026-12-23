@@ -19,6 +19,7 @@
 import { headers } from "next/headers";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { clientNetwork, getClientIp } from "@/lib/get-client-ip";
 
 export interface RateLimitOptions {
   /** Max requests in the window */
@@ -104,44 +105,6 @@ export function rateLimitHeaders(result: RateLimitResult): Record<string, string
   };
 }
 
-/**
- * The client's IP address.
- *
- * ⚠️ Only read headers the hosting platform sets ITSELF, overwriting whatever the client
- * sent. This function used to read `cf-connecting-ip` first, a Cloudflare header that
- * nothing on Vercel sets or strips, so any client could invent a fresh value per request
- * and get a new bucket every time (verified: 8/8 requests passed a 5/min limit).
- *
- * Vercel overwrites all three headers below. `x-vercel-forwarded-for` goes first because
- * it stays right even with a proxy in front of Vercel. On another host, check that the
- * platform overwrites the other two before relying on them.
- *
- * With none of them, everyone shares one bucket: stricter, never open.
- */
-export function getClientId(req: { headers: Pick<Headers, "get"> }): string {
-  const first = (name: string) => req.headers.get(name)?.split(",")[0].trim();
-  return (
-    first("x-vercel-forwarded-for") ||
-    first("x-forwarded-for") ||
-    first("x-real-ip") ||
-    "127.0.0.1"
-  );
-}
-
-/** An IPv6 customer owns a whole /64 and can change address inside it at will, so only
-    that part identifies them. IPv4 comes back unchanged. */
-export function clientNetwork(ip: string): string {
-  if (!ip.includes(":") || ip.includes(".")) return ip;
-  const [head, tail] = ip.toLowerCase().split("::");
-  const left = head ? head.split(":") : [];
-  const right = tail ? tail.split(":") : [];
-  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
-  return [...left, ...Array<string>(zeros).fill("0"), ...right]
-    .slice(0, 4)
-    .map((group) => group.replace(/^0+(?=.)/, ""))
-    .join(":");
-}
-
 // ── Public limiters (Upstash) ─────────────────────────────────────────────────
 
 export interface Limiter extends RateLimitOptions {
@@ -221,7 +184,7 @@ export async function checkRateLimit(
   limiter: Limiter,
   identifier: { scope: string; userId?: string },
 ): Promise<RateLimitResult> {
-  const ip = clientNetwork(getClientId({ headers: await headers() }));
+  const ip = clientNetwork(getClientIp({ headers: await headers() }));
   const key = [identifier.scope, ip, identifier.userId].filter(Boolean).join(":");
 
   const instance = getUpstash(limiter);
