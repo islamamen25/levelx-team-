@@ -184,6 +184,46 @@ advisory_signals    agent_states
 
 ---
 
+## 8b. Strict Rules — Security
+These apply to all new code. §9 is history; this section is the standing rule.
+
+**Secrets**
+- Only values that are safe in public get a `NEXT_PUBLIC_` name. Every other key is read in
+  server code only and never returned in a response, logged or committed.
+- Never use the `service_role` / `sb_secret_` key in the app. It skips RLS; the app needs only
+  the public key plus the signed-in session.
+- A new env var goes in `.env.example` by name, without its value.
+
+**Database**
+- A new table gets RLS and its policies in the same migration. No write policy with `true`, and
+  none that only checks "is signed in": a write needs `is_admin()` or `user_id = (select auth.uid())`,
+  and an UPDATE policy needs both `USING` and `WITH CHECK`.
+- Customer data (`orders`, `order_items`, `profiles`) is never readable by `anon`.
+- Permissions come from `profiles.role` only, never from `user_metadata`, which the user can edit.
+- A `SECURITY DEFINER` function sets `search_path`, checks its caller, and has `EXECUTE` revoked
+  from `public`, `anon` and `authenticated`, then granted only to the roles that need it. A new
+  view uses `security_invoker = true`.
+- Orders have no owner column, so customers can't see their own. A "my orders" page needs a
+  `user_id` set from the session on the server, a select policy limited to the owner, and the
+  two-account test below.
+
+**API routes and Server Actions**
+- Every `api/admin/*` route calls `requireAdmin()` before anything else. A Server Action checks the
+  session itself: a guarded layout does not protect it.
+- Validate all input with Zod. Prices, totals, roles and user ids never come from the browser.
+- A new public endpoint calls `checkRateLimit()` (§4).
+- A redirect target or link that came from outside goes through `lib/safe-redirect.ts`.
+- Never put user or AI text in `dangerouslySetInnerHTML`. Unexpected errors show a general message;
+  the details go to the server log.
+
+**Check before merging** anything that touches auth, orders, RLS or env vars:
+1. On `levelx-test`, never the live DB: account B can't read, change or delete account A's row,
+   and an admin can still see it, which proves the test itself works.
+2. The built browser files hold no `sk-`, `sb_secret_`, `service_role` or private env value.
+3. The Supabase security advisors show nothing new.
+
+---
+
 ## 9. Security Audit — Phase 2 (June 2026) — ✅ RESOLVED (verified 2026-07-21)
 
 > فحص شامل أُجري على قاعدة البيانات الحقيقية (`xeylyyfmcucphggqwxdv`) والكود.
