@@ -24,10 +24,14 @@ export function formatEGP(n: number, locale: string = "ar"): string {
   }).format(n);
 }
 
-/** Date + time, Latin digits in both locales to match how prices render. */
+/**
+ * Date + time, Latin digits in both locales to match how prices render. Always Cairo time:
+ * without it a page rendered on the server shows the server's clock, which is UTC on Vercel.
+ */
 export function formatDateTime(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
+    timeZone: "Africa/Cairo",
   }).format(new Date(iso));
 }

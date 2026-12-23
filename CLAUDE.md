@@ -85,6 +85,7 @@ No test runner is configured.
 | `/[locale]/products` · `/products/[slug]` | PLP · PDP |
 | `/[locale]/category/[slug]` | category listing |
 | `/[locale]/checkout` | COD checkout |
+| `/[locale]/orders` · `/orders/[number]` | "My orders": the signed-in customer's own orders, read-only (§12). Signed out goes to `/login?next=…` and back |
 | `/[locale]/returns` · `/privacy` | Refund Policy · Privacy Policy. Their text is in `messages/*.json` under `policies`, which is read on the server only: `app/[locale]/layout.tsx` leaves it out of the messages sent to the browser. Change the `updated` line with every edit. Contact details are in `lib/contact.ts` |
 | `/[locale]/login` · `/reset-password` | auth |
 
@@ -110,11 +111,12 @@ No test runner is configured.
 | `lib/queries/chat-search.ts` | the chat assistant's product search: the catalogue itself (in stock only), with Meilisearch choosing the products when `MEILISEARCH_HOST` is set. Without `OPENAI_API_KEY`, or when the budget breaker is open, `/api/chat` streams a `data-fallback` part with matching products instead of an answer |
 | `lib/supabase/server.ts` | `createSupabaseServerClient()` (session/cookies) · `createSupabasePublicClient()` (anon, cacheable) |
 | `lib/supabase/require-admin.ts` | auth gate for every `api/admin/*` route |
+| `lib/supabase/require-customer.ts` | sign-in gate for a customer's own pages: returns the user id, or redirects to `/login?next=…` |
 | `lib/supabase/types.ts` | generated `Database` type (752 lines — grep it, don't read it) |
 | `lib/supabase.ts` | browser singleton + `DbProduct`/`DbVariant`/`DbCategory` aliases. *Yes, this coexists with `lib/supabase/` — historical, not a mistake to fix casually.* |
 | `lib/promo.ts` · `lib/videos.ts` · `lib/admin-upload.ts` | optional home sections (shapes, limits, `pickText`) · customer-video rules (15 MB, MP4/WebM, no HEVC) · browser-side admin uploads. **A new `PageSection` field must also go in the Zod schema of `api/admin/store-config`, or saving drops it.** |
 | `lib/brand-logos.ts` | brand-logo row sizes, per-logo zoom limits, the deals row's styles, and matching a typed brand name to the products' spelling |
-| `lib/format.ts` | `formatEGP`, `formatDateTime`. **Never re-declare these** — they were duplicated in 8 files and drifted. |
+| `lib/format.ts` | `formatEGP`, `formatDateTime`. **Never re-declare these** — they were duplicated in 8 files and drifted. Dates are always Cairo time. |
 | `lib/cart-store.ts` · `lib/store-config.ts` · `lib/category-presentation.ts` | cart (Zustand) · store config · category icon/colour registry |
 
 Components are grouped by surface: `home/` `plp/` `pdp/` `checkout/` `chat/` `admin/` `layout/` `ui/`(shadcn).
@@ -129,7 +131,8 @@ product_translations ──product_id──▶ products   UNIQUE(product_id, lan
 product_images ──product_id──▶ products
 product_category ──category_id──▶ categories    ⚠️ product_id has NO FK constraint
 orders ◀──order_id── order_items ──product_id──▶ products
-                                 └─variant_id──▶ variants
+  │                              └─variant_id──▶ variants
+  └─user_id──▶ auth.users   (null = guest, or placed before 0017)
 serial_items ──variant_id──▶ variants
 profiles(id, role)  store_configuration  price_data  pending_approvals
 advisory_signals    agent_states
@@ -203,9 +206,10 @@ These apply to all new code. §9 is history; this section is the standing rule.
 - A `SECURITY DEFINER` function sets `search_path`, checks its caller, and has `EXECUTE` revoked
   from `public`, `anon` and `authenticated`, then granted only to the roles that need it. A new
   view uses `security_invoker = true`.
-- Orders have no owner column, so customers can't see their own. A "my orders" page needs a
-  `user_id` set from the session on the server, a select policy limited to the owner, and the
-  two-account test below.
+- An order's owner is `orders.user_id`, set by `create_cod_order()` from `auth.uid()`. It is never a
+  parameter, never sent by the browser and never matched by email or phone: checkout lets anyone type
+  anyone's. Customers only have SELECT on their own orders and items. A query for "my" rows also
+  filters by `user_id`, because the admin policy shows an admin everyone's.
 
 **API routes and Server Actions**
 - Every `api/admin/*` route calls `requireAdmin()` before anything else. A Server Action checks the
@@ -320,7 +324,13 @@ collected card details and persisted **nothing** — it cleared the cart and sho
 success screen.
 
 - **Tables:** `orders`, `order_items`. RLS: **no SELECT policy for `anon`** (customer PII
-  must never be enumerable); admins get ALL via `is_admin()`.
+  must never be enumerable); admins get ALL via `is_admin()`; a signed-in customer gets SELECT on
+  their own (`orders_select_own`, `order_items_select_own`, migration `0017`).
+- **My orders** (`/[locale]/orders`, migration `0017`): shows orders placed while signed in. Guest
+  orders and those from before `0017` have no owner, so they only appear in the dashboard. Someone
+  else's order number gives the same "not found" page as one that does not exist. Run `0017`
+  **before** deploying the page: without the column it fails. ⚠️ Built and tested on `levelx-test`
+  2026-12-23, **not yet on the live DB**: update this line when it is.
 - **The only write path is `place_cod_order()` → `create_cod_order()`** — `SECURITY DEFINER` RPCs. Do not
   insert into `orders` directly from application code. It exists for two reasons:
   1. **Atomicity** — order + items in one transaction; a failure mid-way rolls back
