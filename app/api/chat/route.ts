@@ -17,7 +17,8 @@ import { z } from "zod";
 import { MAX_CHAT_CHARS, MAX_CHAT_MESSAGES } from "@/lib/chat-limits";
 import { createSearchProductsTool } from "@/lib/tools/search-products";
 import { searchForChat, type ChatProduct } from "@/lib/queries/chat-search";
-import { aiAndApiLimiter, checkRateLimit, getClientId, rateLimitHeaders } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
+import { aiAndApiLimiter, checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import {
   checkAiBudget,
   recordAiSuccess,
@@ -73,7 +74,7 @@ async function fallbackResponse(intent: string, locale: "en" | "ar", headers?: H
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const ip = getClientId(req);
+  const ip = getClientIp(req);
 
   // ── 1. Rate limiting ──────────────────────────────────────────────────────
   const rl = await checkRateLimit(aiAndApiLimiter, { scope: "chat" });

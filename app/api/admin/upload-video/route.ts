@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
+import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { MAX_VIDEO_BYTES, VIDEO_BUCKET, VIDEO_EXT } from "@/lib/videos";
 
@@ -23,7 +24,7 @@ const Body = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const rl = rateLimit(`upload-video:${getClientId(req)}`, RL);
+  const rl = rateLimit(`upload-video:${getClientIp(req)}`, RL);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
   }

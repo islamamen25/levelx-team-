@@ -53,8 +53,9 @@ Premium electronics & home appliances e-commerce — Egyptian market.
 > project. It had never served traffic — production always came from Vercel — but the
 > workflow and the Cloudflare↔GitHub integration failed on **every** commit, which
 > trains you to ignore a red ✗. Deploying is now just: merge to `master`.
-> The `cf-connecting-ip` note in `lib/rate-limit.ts` stays — it documents a real
-> spoofing fix and explains why that header must not be trusted here.
+> `lib/get-client-ip.ts` reads `cf-connecting-ip` only when the connection comes from
+> Cloudflare's own addresses. Never trust it unconditionally: that let anyone skip the limits.
+> Firewall, domain and HSTS steps: `SECURITY_NETWORK_SETUP.md`.
 - `npx tsx scripts/seed-meilisearch.ts` — reseed Meilisearch index
 
 No test runner is configured.
@@ -62,7 +63,7 @@ No test runner is configured.
 ---
 
 ## 4. Architecture
-- **Routing**: All user-facing routes live under `app/[locale]/`. The locale prefix is injected by `proxy.ts` (a `next-intl` `createMiddleware` wrapper) using `i18n/routing.ts`. Translations live in `messages/`. API routes under `app/api/{admin,chat,search}` are **not** locale-scoped.
+- **Routing**: All user-facing routes live under `app/[locale]/`. The locale prefix is injected by `proxy.ts` (a `next-intl` `createMiddleware` wrapper) using `i18n/routing.ts`. It also refuses `/api/*` requests with no user agent or an attack tool's; `/api/revalidate` and `/api/webhooks/*` are exempt, so put new webhooks there. Translations live in `messages/`. API routes under `app/api/{admin,chat,search}` are **not** locale-scoped.
 - **Data layer**: reads go through `lib/queries/*`; clients in `lib/supabase/server.ts`; RLS enforced server-side. Schema migrations in `supabase/migrations/` — ⚠️ these have **drifted** and can no longer rebuild the live schema; trust the live DB. See the map in §4b.
 - **Search / AI**: Meilisearch (`lib/meilisearch.ts`) + OpenAI embeddings (`lib/embeddings.ts`). AI SDK tools registered under `lib/tools/` (e.g. `search-products.ts`). Spend guarded by `lib/ai-budget.ts` and `lib/rate-limit.ts`.
 - **Request limits**: `lib/rate-limit.ts`. A new public endpoint or Server Action calls `checkRateLimit()` with `authLimiter`, `checkoutLimiter`, `aiAndApiLimiter` or `contactLimiter` (nothing uses the last one yet). Counted in Upstash Redis (`UPSTASH_REDIS_REST_URL` / `_TOKEN`); without it production counts per server instance and local dev has no limits. Admin routes use the in-memory `rateLimit()`. Calls the browser makes straight to Supabase Auth do not pass through here: their limits are in the Supabase dashboard.

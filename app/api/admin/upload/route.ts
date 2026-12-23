@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { rateLimit, rateLimitHeaders, getClientId } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/get-client-ip";
+import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 /**
@@ -49,7 +50,7 @@ function safeSlug(input: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const rl = rateLimit(`upload:${getClientId(req)}`, RL_UPLOAD);
+  const rl = rateLimit(`upload:${getClientIp(req)}`, RL_UPLOAD);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
   }
