@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sanitizeNextPath } from "@/lib/safe-redirect";
+import { authLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { routing } from "@/i18n/routing";
 
 // Not locale-scoped — same as every other route under app/api (see
@@ -14,6 +15,12 @@ export async function GET(request: Request) {
   const next = sanitizeNextPath(searchParams.get("next"), "/");
 
   if (code) {
+    // A redirect, not a 429: this is a page the customer's browser is opening.
+    const { success } = await checkRateLimit(authLimiter, { scope: "callback" });
+    if (!success) {
+      return NextResponse.redirect(`${origin}/login?${new URLSearchParams({ error: "rate", next })}`);
+    }
+
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {

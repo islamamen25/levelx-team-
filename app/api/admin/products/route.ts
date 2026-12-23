@@ -150,7 +150,7 @@ function validationDetails(error: z.ZodError) {
 // ── GET /api/admin/products ───────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   const rl = rateLimit(`products:read:${getClientId(req)}`, RL_READ);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
@@ -203,7 +203,7 @@ export async function GET(req: NextRequest) {
 // ── POST /api/admin/products ──────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
@@ -269,7 +269,7 @@ export async function POST(req: NextRequest) {
 // ── PATCH /api/admin/products?id=<uuid> ───────────────────────────────────────
 export async function PATCH(req: NextRequest) {
   const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
@@ -372,7 +372,7 @@ export async function PATCH(req: NextRequest) {
 // ── DELETE /api/admin/products?id=<uuid> ─────────────────────────────────────
 export async function DELETE(req: NextRequest) {
   const rl = rateLimit(`products:write:${getClientId(req)}`, RL_WRITE);
-  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rl) });
 
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
