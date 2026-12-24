@@ -343,9 +343,11 @@ export default function CategoriesAdminPage() {
                 </select>
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer">
+              <label
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => setForm((f) => ({ ...f, is_visible: !f.is_visible }))}
+              >
                 <div
-                  onClick={() => setForm((f) => ({ ...f, is_visible: !f.is_visible }))}
                   className={`relative h-5 w-9 rounded-full transition-colors ${form.is_visible ? "bg-[var(--color-action)]" : "bg-gray-200"}`}
                 >
                   <div className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${form.is_visible ? "translate-x-4" : "translate-x-0.5"}`} />
@@ -359,9 +361,11 @@ export default function CategoriesAdminPage() {
                   Home page tile
                 </p>
 
-                <label className="flex items-center gap-3 cursor-pointer">
+                <label
+                  className="flex items-center gap-3 cursor-pointer"
+                  onClick={() => setForm((f) => ({ ...f, in_carousel: !f.in_carousel }))}
+                >
                   <div
-                    onClick={() => setForm((f) => ({ ...f, in_carousel: !f.in_carousel }))}
                     className={`relative h-5 w-9 rounded-full transition-colors ${form.in_carousel ? "bg-[var(--color-action)]" : "bg-gray-200"}`}
                   >
                     <div className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${form.in_carousel ? "translate-x-4" : "translate-x-0.5"}`} />

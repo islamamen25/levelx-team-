@@ -108,6 +108,7 @@ No test runner is configured.
 | Import from | For |
 |---|---|
 | `lib/queries/{products,categories,orders}.ts` | **all** DB reads. Never query Supabase from a component. |
+| `lib/queries/search.ts` · `lib/search-text.ts` | the header search bar (`/products?q=`): matches names in both languages, brand and category. `lib/search-text.ts` holds the word rules and the Arabic → English word list, shared with the chat; add a brand's Arabic spelling there |
 | `lib/queries/chat-search.ts` | the chat assistant's product search: the catalogue itself (in stock only), with Meilisearch choosing the products when `MEILISEARCH_HOST` is set. Without `OPENAI_API_KEY`, or when the budget breaker is open, `/api/chat` streams a `data-fallback` part with matching products instead of an answer |
 | `lib/supabase/server.ts` | `createSupabaseServerClient()` (session/cookies) · `createSupabasePublicClient()` (anon, cacheable) |
 | `lib/supabase/require-admin.ts` | auth gate for every `api/admin/*` route |

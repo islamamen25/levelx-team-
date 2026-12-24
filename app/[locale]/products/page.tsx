@@ -1,9 +1,12 @@
 import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { getCategoryFlat } from "@/lib/queries/categories";
 import { getProductsPage, getBrandsForCategory } from "@/lib/queries/products";
+import { searchProductsPage } from "@/lib/queries/search";
 import { ProductCard } from "@/components/plp/product-card";
 import { FilterSidebar } from "@/components/plp/filter-sidebar";
 import { Pagination } from "@/components/plp/pagination";
+import { cn } from "@/lib/utils";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -25,6 +28,8 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const t  = await getTranslations({ locale, namespace: "plp" });
 
+  // ?q= — what was typed in the header's search bar.
+  const search       = str(sp.q)?.trim().slice(0, 100) ?? "";
   const categorySlug = str(sp.category);
   // The sidebar writes comma lists (brand=Apple,Sony). Taking only [0] here meant the
   // second checkbox rendered as ticked while the results silently ignored it.
@@ -39,17 +44,19 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const priceMax     = parseFloat(str(sp.priceMax) ?? "") || undefined;
   const page         = parseInt(str(sp.page) ?? "", 10) || 1;
 
+  const filters = {
+    locale,
+    page,
+    categorySlug,
+    brands: selectedBrands,
+    inStock: status.includes("in_stock"),
+    onSale:  status.includes("on_sale"),
+    priceMin,
+    priceMax,
+  };
+
   const [{ items: results, total, page: shownPage, pageSize }, allCategories, brands] = await Promise.all([
-    getProductsPage({
-      locale,
-      page,
-      categorySlug,
-      brands: selectedBrands,
-      inStock: status.includes("in_stock"),
-      onSale:  status.includes("on_sale"),
-      priceMin,
-      priceMax,
-    }),
+    search ? searchProductsPage(search, filters) : getProductsPage(filters),
     getCategoryFlat(locale),
     getBrandsForCategory(categorySlug),
   ]);
@@ -72,7 +79,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
             className="mb-1 text-ceramic"
             style={{ fontSize: "clamp(1.6rem, 3vw, 2rem)", fontWeight: 800, letterSpacing: "-0.015em" }}
           >
-            {t("title")}
+            {search ? t("searchTitle", { query: search }) : t("title")}
           </h1>
           <p className="text-sm text-slate">
             {t("resultsCount", { count: total })}
@@ -81,15 +88,27 @@ export default async function ProductsPage({ params, searchParams }: Props) {
 
         {/* Two-column layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
-          {/* Sidebar */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
+          {/* Sidebar. After a search, phones show the products first and the filters under
+              them: the whole filter list would otherwise stand before the first result. */}
+          <div className={cn("lg:sticky lg:top-24 lg:self-start", search && "max-lg:order-last")}>
             <FilterSidebar brands={brands} categories={categories} locale={locale} />
           </div>
 
           {/* Grid */}
           <div>
             {results.length === 0 ? (
-              <p className="py-20 text-center text-slate">{t("noResults")}</p>
+              <div className="py-20 text-center text-slate">
+                <p>{search ? t("noSearchResults", { query: search }) : t("noResults")}</p>
+                {search && (
+                  <Link
+                    href="/products"
+                    locale={locale as "en" | "ar"}
+                    className="mt-3 inline-block text-sm font-semibold text-text-primary underline underline-offset-4 hover:no-underline"
+                  >
+                    {t("browseAll")}
+                  </Link>
+                )}
+              </div>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3">

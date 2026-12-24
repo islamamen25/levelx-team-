@@ -3,10 +3,11 @@
  * languages, brand and category. Prices, stock and pictures always come from here, even
  * when Meilisearch (optional, see lib/meilisearch.ts) picks the products.
  */
-import { getProductsFiltered, type ProductWithVariants } from "@/lib/queries/products";
-import { getCategoryFlat } from "@/lib/queries/categories";
+import type { ProductWithVariants } from "@/lib/queries/products";
+import { loadSearchEntries } from "@/lib/queries/search";
 import { vectorSearchProducts } from "@/lib/meilisearch";
 import { isRenderableImage } from "@/lib/images";
+import { rankByWords } from "@/lib/search-text";
 
 export type ChatProduct = {
   id: string;
@@ -30,36 +31,6 @@ export type ChatSearchResult = {
 
 type Entry = { product: ChatProduct; words: string[]; category?: string };
 
-/** Longer than any catalogue this keyword search suits; past it, set up Meilisearch. */
-const MAX_PRODUCTS = 1000;
-
-const STOP_WORDS = new Set(
-  ("the and for with under over below best cheap cheapest good need want buy have you any show find price egp " +
-    "عايز عاوز عايزه محتاج محتاجه ممكن عندك عندكم فيه في من علي عن مع تحت اقل ارخص احسن افضل كويس سعر جنيه حاجه")
-    .split(" "),
-);
-
-/** Common words for things the catalogue calls something else. */
-const ALIASES: Record<string, string> = {
-  headphone: "earbud", headset: "earbud", earphone: "earbud", cover: "case",
-  شواحن: "شاحن", كفر: "جراب",
-};
-
-/** Lower case, one spelling per Arabic letter, no "the", no plural ending. */
-function toWords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[\u064b-\u0652\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .split(/[^\p{L}\p{N}.]+/u)
-    .map((w) => w.replace(/^\.+|\.+$/g, "").replace(/^(ال|لل)(?=.{3})/, ""))
-    .filter((w) => w.length > 1 && !STOP_WORDS.has(w))
-    .map((w) => (w.length > 3 ? w.replace(/(?<=[a-z])s$|ات$|ه$/, "") : w))
-    .map((w) => ALIASES[w] ?? w);
-}
-
 function toChatProduct({ product, variants }: ProductWithVariants): ChatProduct | null {
   const inStock = variants.filter((v) => v.stock_quantity > 0);
   if (!product.slug || inStock.length === 0) return null;
@@ -80,38 +51,15 @@ function toChatProduct({ product, variants }: ProductWithVariants): ChatProduct 
 
 /** Everything a customer can buy now, with the words each product can be found by. */
 async function loadCatalogue(locale: "en" | "ar"): Promise<Entry[]> {
-  const other = locale === "ar" ? "en" : "ar";
-  const [items, otherItems, categories, otherCategories] = await Promise.all([
-    getProductsFiltered({ locale, pageSize: MAX_PRODUCTS }),
-    getProductsFiltered({ locale: other, pageSize: MAX_PRODUCTS }),
-    getCategoryFlat(locale),
-    getCategoryFlat(other),
-  ]);
-  const otherName = new Map(otherItems.map((i) => [i.product.id, i.product.name]));
-  const category = new Map(categories.map((c) => [c.id, c]));
-  const otherCategory = new Map(otherCategories.map((c) => [c.id, c.name]));
-
-  return items.flatMap((item) => {
+  return (await loadSearchEntries({ locale })).flatMap(({ item, words, category }) => {
     const product = toChatProduct(item);
-    if (!product) return [];
-    const cat = item.product.category_id ? category.get(item.product.category_id) : undefined;
-    const text = [product.name, otherName.get(product.id), product.brand, cat?.name, cat?.slug, cat && otherCategory.get(cat.id)];
-    return [{ product, words: [...new Set(toWords(text.filter(Boolean).join(" ")))], category: cat?.name }];
+    return product ? [{ product, words, category }] : [];
   });
 }
 
-/** Best matches first. A rare word ("earbuds") counts for more than a common one ("wireless"). */
+/** Best matches first, the cheaper of two equal ones before the other. */
 function rank(entries: Entry[], intent: string): Entry[] {
-  const scores = new Map<Entry, number>();
-  for (const word of new Set(toWords(intent))) {
-    const hits = entries.filter((e) => e.words.some((w) => w.startsWith(word)));
-    for (const e of hits) scores.set(e, (scores.get(e) ?? 0) + Math.log(1 + entries.length / hits.length));
-  }
-  const best = Math.max(0, ...scores.values());
-  return [...scores]
-    .filter(([, score]) => score >= best * 0.6) // drop those that only share a common word
-    .sort(([a, x], [b, y]) => y - x || a.product.price - b.product.price)
-    .map(([e]) => e);
+  return rankByWords(entries, intent, (a, b) => a.product.price - b.product.price);
 }
 
 export async function searchForChat(

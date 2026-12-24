@@ -102,9 +102,11 @@ export function FilterSidebar({ brands, categories, locale }: FilterSidebarProps
     update(key, next.join(","));
   }
 
+  // Clears the filters, not the search they narrow down.
   function clearAll() {
+    const q = searchParams.get("q");
     startTransition(() => {
-      router.replace({ pathname }, { locale: locale as "en" | "ar" });
+      router.replace({ pathname, query: q ? { q } : {} }, { locale: locale as "en" | "ar" });
     });
   }
 

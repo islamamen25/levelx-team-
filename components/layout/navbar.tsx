@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
+import Form from "next/form";
 import { Link } from "@/i18n/navigation";
 import { useScrolled } from "@/hooks/use-scrolled";
 import { Search, ShoppingBag, Menu, X, ChevronRight, User } from "lucide-react";
@@ -11,6 +12,8 @@ import { CategoryBar } from "@/components/layout/category-bar";
 import { Logo } from "@/components/layout/logo";
 import type { CategoryNode } from "@/lib/queries/categories";
 import { useCartHydrated, useCartStore } from "@/lib/cart-store";
+import { WHATSAPP_URL } from "@/lib/contact";
+import { cn } from "@/lib/utils";
 import { AuthDrawer } from "@/components/auth/auth-drawer";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -28,6 +31,65 @@ const NAV_LINKS = [
   { key: "categories" as const, href: "/categories" },
 ] as const;
 
+interface SearchFormProps {
+  locale: string;
+  /** The search being shown now, or "" when there is none. */
+  query: string;
+  className?: string;
+  autoFocus?: boolean;
+  onSearch?: () => void;
+}
+
+/** The product search bar: opens /products?q=…, where the search itself runs. It is a plain
+    GET form underneath, so it also works before the page's JavaScript has loaded. */
+function SearchForm({ locale, query, className, autoFocus, onSearch }: SearchFormProps) {
+  const t = useTranslations("nav");
+  const tc = useTranslations("common");
+
+  return (
+    <Form
+      key={query} // the field follows the URL: Back, a new search, leaving the results
+      action={`/${locale}/products`}
+      role="search"
+      onSubmit={(e) => {
+        const input = e.currentTarget.elements.namedItem("q") as HTMLInputElement;
+        // Nothing typed: stay here. On a results page, though, it means "show everything".
+        if (!input.value.trim() && !query) {
+          e.preventDefault();
+          input.focus();
+          return;
+        }
+        onSearch?.();
+      }}
+      className={cn(
+        "items-center rounded-full bg-bg-card text-text-muted transition-colors focus-within:ring-2 focus-within:ring-text-primary hover:bg-bg-card-alt",
+        className,
+      )}
+    >
+      <button
+        type="submit"
+        aria-label={tc("search")}
+        className="flex h-10 flex-shrink-0 items-center rounded-s-full pe-3 ps-5 outline-none hover:text-text-primary focus-visible:text-text-primary"
+      >
+        <Search className="h-4 w-4" strokeWidth={2} />
+      </button>
+      {/* text-base on phones: iOS zooms the page into any field smaller than 16px. */}
+      <input
+        type="search"
+        name="q"
+        defaultValue={query}
+        autoFocus={autoFocus}
+        maxLength={100}
+        autoComplete="off"
+        enterKeyHint="search"
+        aria-label={tc("search")}
+        placeholder={t("searchPlaceholder")}
+        className="h-10 min-w-0 flex-1 truncate rounded-e-full bg-transparent pe-5 text-base text-text-primary outline-none placeholder:text-text-muted md:text-sm [&::-webkit-search-cancel-button]:hidden"
+      />
+    </Form>
+  );
+}
+
 export function Navbar({ locale, categories }: NavbarProps) {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
@@ -36,6 +98,10 @@ export function Navbar({ locale, categories }: NavbarProps) {
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  // The page the phone search row was opened on, so that it closes when the page changes.
+  const [searchOpenOn, setSearchOpenOn] = useState<string | null>(null);
+  const searchOpen = searchOpenOn === pathname;
+  const searchQuery = pathname.endsWith("/products") ? (searchParams.get("q")?.trim() ?? "") : "";
   const cartTotal = useCartStore((s) => s.totalItems());
   const cartCount = useCartHydrated() ? cartTotal : 0;
 
@@ -94,15 +160,7 @@ export function Navbar({ locale, categories }: NavbarProps) {
 
           {/* Search bar — grows on desktop. A filled pill, same family as the
               category pills below, rather than an outlined field. */}
-          <button
-            type="button"
-            aria-label={tc("search")}
-            className="hidden flex-1 items-center gap-3 rounded-full bg-bg-card px-5 py-2.5 text-sm text-text-muted transition-colors hover:bg-bg-card-alt md:flex"
-            style={{ maxWidth: "520px" }}
-          >
-            <Search className="h-4 w-4 flex-shrink-0 text-text-muted" strokeWidth={2} />
-            <span className="truncate">{t("searchPlaceholder")}</span>
-          </button>
+          <SearchForm locale={locale} query={searchQuery} className="hidden max-w-130 flex-1 md:flex" />
 
           {/* Spacer on mobile */}
           <div className="flex-1 md:hidden" />
@@ -112,12 +170,14 @@ export function Navbar({ locale, categories }: NavbarProps) {
               the Arabic page's "English" pill is the widest case. The icons keep their
               spacing, as each sits in the middle of a 36px button. Under 360px (small
               iPhones, or any iPhone with Display Zoom on) the search button gives up its
-              place: otherwise the row is wider than the screen. */}
+              place: otherwise the row is wider than the screen. Search is in the menu there. */}
           <div className="-me-2 flex items-center md:me-0 md:gap-1">
             {/* Mobile search */}
             <button
               type="button"
               aria-label={tc("search")}
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpenOn(searchOpen ? null : pathname)}
               className="flex h-9 w-9 items-center justify-center rounded-full text-ceramic transition-colors hover:bg-[var(--color-graphite)] max-[359px]:hidden md:hidden"
             >
               <Search className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -125,11 +185,16 @@ export function Navbar({ locale, categories }: NavbarProps) {
 
             {/* The trade-in pill (/trade-in, 404) and the Account button (a <button>
                 with no onClick — there is no customer account system) were removed
-                rather than left as controls that do nothing. "Need help?" stays: the
-                chat widget is the thing that answers it. */}
-            <span className="hidden whitespace-nowrap text-sm font-medium text-ceramic lg:block lg:ps-1">
+                rather than left as controls that do nothing. "Need help?" opens the
+                store's WhatsApp chat; the number is in lib/contact.ts. */}
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden whitespace-nowrap text-sm font-medium text-ceramic underline-offset-4 hover:underline lg:block lg:ps-1"
+            >
               {t("help")}
-            </span>
+            </a>
 
             {/* Cart */}
             <Link
@@ -188,6 +253,13 @@ export function Navbar({ locale, categories }: NavbarProps) {
         </nav>
       </div>
 
+      {/* ── Phone search row, opened by the search button ── */}
+      {searchOpen && (
+        <div className="container-px border-b border-border-subtle bg-bg-primary py-2 md:hidden">
+          <SearchForm locale={locale} query={searchQuery} className="flex" autoFocus onSearch={() => setSearchOpenOn(null)} />
+        </div>
+      )}
+
       {/* ── Row 2: Category bar (desktop only) ── */}
       <div className="hidden md:block">
         <CategoryBar locale={locale} categories={categories} />
@@ -208,6 +280,14 @@ export function Navbar({ locale, categories }: NavbarProps) {
               <X className="h-4 w-4" strokeWidth={2} />
             </SheetClose>
           </div>
+
+          {/* Only where the header has no room for its search button (see above). */}
+          <SearchForm
+            locale={locale}
+            query={searchQuery}
+            className="mx-4 mt-4 flex min-[360px]:hidden"
+            onSearch={() => setMobileOpen(false)}
+          />
 
           <nav className="flex flex-col overflow-y-auto px-4 py-4">
             {NAV_LINKS.map(({ key, href }) => (
