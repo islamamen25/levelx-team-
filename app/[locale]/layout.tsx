@@ -124,7 +124,11 @@ export default async function LocaleLayout({ children, params }: Props) {
                 Suspense boundary in the App Router or Next.js errors at
                 build time. */}
             <Suspense fallback={null}>
-              <Navbar locale={locale} categories={categories} />
+              <Navbar
+                locale={locale}
+                categories={categories}
+                searchHint={storeConfig.theme[locale === "ar" ? "search_hint_ar" : "search_hint_en"]}
+              />
             </Suspense>
             <main className="flex-1">
               <Suspense fallback={null}>{children}</Suspense>

@@ -14,6 +14,7 @@ import type { CategoryNode } from "@/lib/queries/categories";
 import { useCartHydrated, useCartStore } from "@/lib/cart-store";
 import { WHATSAPP_URL } from "@/lib/contact";
 import { cn } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { AuthDrawer } from "@/components/auth/auth-drawer";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -22,6 +23,9 @@ import type { User as SupabaseUser } from "@supabase/supabase-js";
 interface NavbarProps {
   locale: string;
   categories: CategoryNode[];
+  /** The example in the search bar, from the dashboard (Builder → first tab). Unset ⇒ the
+      text in messages/*.json. */
+  searchHint?: string;
 }
 
 // Only routes that exist. This list previously held /deals and /about too, which meant
@@ -35,14 +39,13 @@ interface SearchFormProps {
   locale: string;
   /** The search being shown now, or "" when there is none. */
   query: string;
+  hint?: string;
   className?: string;
-  autoFocus?: boolean;
-  onSearch?: () => void;
 }
 
 /** The product search bar: opens /products?q=…, where the search itself runs. It is a plain
     GET form underneath, so it also works before the page's JavaScript has loaded. */
-function SearchForm({ locale, query, className, autoFocus, onSearch }: SearchFormProps) {
+function SearchForm({ locale, query, hint, className }: SearchFormProps) {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
 
@@ -59,7 +62,7 @@ function SearchForm({ locale, query, className, autoFocus, onSearch }: SearchFor
           input.focus();
           return;
         }
-        onSearch?.();
+        input.blur(); // puts the phone keyboard away
       }}
       className={cn(
         "items-center rounded-full bg-bg-card text-text-muted transition-colors focus-within:ring-2 focus-within:ring-text-primary hover:bg-bg-card-alt",
@@ -78,19 +81,18 @@ function SearchForm({ locale, query, className, autoFocus, onSearch }: SearchFor
         type="search"
         name="q"
         defaultValue={query}
-        autoFocus={autoFocus}
         maxLength={100}
         autoComplete="off"
         enterKeyHint="search"
         aria-label={tc("search")}
-        placeholder={t("searchPlaceholder")}
+        placeholder={hint || t("searchPlaceholder")}
         className="h-10 min-w-0 flex-1 truncate rounded-e-full bg-transparent pe-5 text-base text-text-primary outline-none placeholder:text-text-muted md:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
     </Form>
   );
 }
 
-export function Navbar({ locale, categories }: NavbarProps) {
+export function Navbar({ locale, categories, searchHint }: NavbarProps) {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
   const scrolled = useScrolled(8);
@@ -98,9 +100,6 @@ export function Navbar({ locale, categories }: NavbarProps) {
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  // The page the phone search row was opened on, so that it closes when the page changes.
-  const [searchOpenOn, setSearchOpenOn] = useState<string | null>(null);
-  const searchOpen = searchOpenOn === pathname;
   const searchQuery = pathname.endsWith("/products") ? (searchParams.get("q")?.trim() ?? "") : "";
   const cartTotal = useCartStore((s) => s.totalItems());
   const cartCount = useCartHydrated() ? cartTotal : 0;
@@ -160,7 +159,7 @@ export function Navbar({ locale, categories }: NavbarProps) {
 
           {/* Search bar — grows on desktop. A filled pill, same family as the
               category pills below, rather than an outlined field. */}
-          <SearchForm locale={locale} query={searchQuery} className="hidden max-w-130 flex-1 md:flex" />
+          <SearchForm locale={locale} query={searchQuery} hint={searchHint} className="hidden min-w-0 max-w-130 flex-1 md:flex" />
 
           {/* Spacer on mobile */}
           <div className="flex-1 md:hidden" />
@@ -169,31 +168,24 @@ export function Navbar({ locale, categories }: NavbarProps) {
               side padding: that is what fits all five beside the logo at 360px, where
               the Arabic page's "English" pill is the widest case. The icons keep their
               spacing, as each sits in the middle of a 36px button. Under 360px (small
-              iPhones, or any iPhone with Display Zoom on) the search button gives up its
-              place: otherwise the row is wider than the screen. Search is in the menu there. */}
+              iPhones, or any iPhone with Display Zoom on) the help button gives up its place:
+              otherwise the row is wider than the screen. The menu has it too. */}
           <div className="-me-2 flex items-center md:me-0 md:gap-1">
-            {/* Mobile search */}
-            <button
-              type="button"
-              aria-label={tc("search")}
-              aria-expanded={searchOpen}
-              onClick={() => setSearchOpenOn(searchOpen ? null : pathname)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ceramic transition-colors hover:bg-[var(--color-graphite)] max-[359px]:hidden md:hidden"
-            >
-              <Search className="h-[18px] w-[18px]" strokeWidth={2} />
-            </button>
-
             {/* The trade-in pill (/trade-in, 404) and the Account button (a <button>
                 with no onClick — there is no customer account system) were removed
                 rather than left as controls that do nothing. "Need help?" opens the
-                store's WhatsApp chat; the number is in lib/contact.ts. */}
+                store's WhatsApp chat; the number is in lib/contact.ts. Phones show the
+                WhatsApp mark alone. */}
             <a
               href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden whitespace-nowrap text-sm font-medium text-ceramic underline-offset-4 hover:underline lg:block lg:ps-1"
+              aria-label={t("help")}
+              title={t("help")}
+              className="flex h-9 w-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-medium text-ceramic transition-colors hover:bg-[var(--color-graphite)] max-[359px]:hidden md:w-auto md:px-2.5"
             >
-              {t("help")}
+              <WhatsAppIcon className="h-[18px] w-[18px]" />
+              <span className="hidden md:inline">{t("help")}</span>
             </a>
 
             {/* Cart */}
@@ -251,14 +243,13 @@ export function Navbar({ locale, categories }: NavbarProps) {
             </button>
           </div>
         </nav>
-      </div>
 
-      {/* ── Phone search row, opened by the search button ── */}
-      {searchOpen && (
-        <div className="container-px border-b border-border-subtle bg-bg-primary py-2 md:hidden">
-          <SearchForm locale={locale} query={searchQuery} className="flex" autoFocus onSearch={() => setSearchOpenOn(null)} />
+        {/* Phones: the search bar has its own line, always there. With it the header is
+            exactly 104px (56 + 40 + 7 + 1), as on desktop: the space every page leaves. */}
+        <div className="container-px pb-1.75 md:hidden">
+          <SearchForm locale={locale} query={searchQuery} hint={searchHint} className="flex" />
         </div>
-      )}
+      </div>
 
       {/* ── Row 2: Category bar (desktop only) ── */}
       <div className="hidden md:block">
@@ -281,14 +272,6 @@ export function Navbar({ locale, categories }: NavbarProps) {
             </SheetClose>
           </div>
 
-          {/* Only where the header has no room for its search button (see above). */}
-          <SearchForm
-            locale={locale}
-            query={searchQuery}
-            className="mx-4 mt-4 flex min-[360px]:hidden"
-            onSearch={() => setMobileOpen(false)}
-          />
-
           <nav className="flex flex-col overflow-y-auto px-4 py-4">
             {NAV_LINKS.map(({ key, href }) => (
               <Link
@@ -308,6 +291,15 @@ export function Navbar({ locale, categories }: NavbarProps) {
                 />
               </Link>
             ))}
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl px-3 py-4 text-base font-semibold text-ceramic hover:bg-[var(--color-graphite)] hover:text-[var(--color-action)]"
+            >
+              {t("help")}
+              <WhatsAppIcon className="h-4 w-4 text-slate" />
+            </a>
 
             {/* Categories, inline.
                 CategoryBar is `hidden md:block` and this sheet never rendered it, so a

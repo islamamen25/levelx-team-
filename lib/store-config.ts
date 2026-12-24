@@ -16,6 +16,10 @@ export interface ThemeConfig {
   /** LEGACY, no effect since 2026-12-15: the "Add to cart" colours are fixed
       (lib/cart-button.ts). Kept so saved themes still load and re-save. */
   cart_button?: SavedCartButton;
+  /** The example text in the header's search bar, per language. Kept here because `theme`
+      is free-form JSON, so it needed no new column. Unset or "" ⇒ messages/*.json. */
+  search_hint_ar?: string;
+  search_hint_en?: string;
 }
 
 // Cart-button styles and section backgrounds live in ./surfaces (client-safe) and are

@@ -16,7 +16,7 @@ const ALIASES: Record<string, string> = {
   جراب: "case", كفر: "case", باور: "power", بانك: "bank",
   // Brands
   انكر: "anker", جويروم: "joyroom", لينيس: "lenyes", ماكسكو: "maxco", موفي: "mophie",
-  رافباور: "ravpower", ريتشي: "recci", سامسونج: "samsung", شاومي: "xiaomi", ابل: "apple",
+  رافباور: "ravpower", ريتشي: "recci", بيسوس: "baseus", سامسونج: "samsung", شاومي: "xiaomi", ابل: "apple",
 };
 
 /** Lower case, one spelling per Arabic letter, no "the", no plural ending. "Type-C" and
@@ -29,6 +29,10 @@ export function toWords(text: string): string[] {
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
     .replace(/\b(?:usb|type)[\s-]*c\b|تايب[\s-]*سي/g, " usbc ")
+    // Names people write as one word or two.
+    .replace(/\bps\s*[45]\b|\bplay\s*station\b|بلاي\s*ستيشن|بي\s*اس\s*[45]/g, " playstation ")
+    .replace(/يو\s*جرين/g, " ugreen ")
+    .replace(/اي?س\s*فاست/g, " acefast ")
     .split(/[^\p{L}\p{N}.]+/u)
     .map((w) => w.replace(/^\.+|\.+$/g, "").replace(/^(ال|لل)(?=.{3})/, ""))
     .filter((w) => w.length > 1 && !STOP_WORDS.has(w))

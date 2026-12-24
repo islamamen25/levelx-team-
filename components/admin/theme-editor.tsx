@@ -11,6 +11,9 @@ export interface ThemeConfig {
   radius:    string;
   /** LEGACY, no effect — see ThemeConfig in lib/store-config.ts. Saved back untouched. */
   cart_button?: SavedCartButton;
+  /** The search bar's example text. Edited in builder-client.tsx. */
+  search_hint_ar?: string;
+  search_hint_en?: string;
 }
 
 /* The storefront palette is fixed in app/globals.css (the LEVEL X brand palette). This tab

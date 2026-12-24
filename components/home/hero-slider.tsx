@@ -209,7 +209,7 @@ export function HeroSlider({ locale, slides: slidesOverride, variant, asH1 = fal
   return (
     // Top padding clears the fixed header: 57px on mobile (no category row),
     // 104px from md up — plus breathing room.
-    <section aria-labelledby={titleId} className="container-px mx-auto pt-[4.75rem] md:pt-[7.5rem]">
+    <section aria-labelledby={titleId} className="container-px mx-auto pt-[7.5rem]">
       <SiteTitle id={titleId} className="sr-only">{t("title")}</SiteTitle>
       <div
         onMouseEnter={() => setHovered(true)}

@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useTransition } from "react";
 import { Loader2, Save, CheckCircle2, AlertCircle, Palette, LayoutGrid, Truck } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ThemeEditor, type ThemeConfig } from "@/components/admin/theme-editor";
 import { SectionManager, type PageSection } from "@/components/admin/section-manager";
@@ -30,6 +32,14 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
 
   const updateLayout = useCallback((layout: PageSection[]) => {
     setConfig((c) => ({ ...c, layout }));
+    setIsDirty(true);
+    setStatus("idle");
+  }, []);
+
+  const ar = useLocale() === "ar";
+  const tNav = useTranslations("nav");
+  const updateTheme = useCallback((patch: Partial<ThemeConfig>) => {
+    setConfig((c) => ({ ...c, theme: { ...c.theme, ...patch } }));
     setIsDirty(true);
     setStatus("idle");
   }, []);
@@ -149,6 +159,35 @@ export function BuilderClient({ initial }: { initial: StoreConfig }) {
 
         {/* ── Theme Settings Tab ── */}
         <TabsContent value="theme">
+          <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-base font-bold text-[var(--color-ceramic)]">
+              {ar ? "المثال المكتوب في خانة البحث" : "Search bar example"}
+            </h2>
+            <p className="mb-4 mt-0.5 text-xs text-[var(--color-slate)]">
+              {ar
+                ? "الكلام اللي العميل بيشوفه في خانة البحث قبل ما يكتب. اكتب ماركات أو منتجات عندك فعلًا. لو سبتها فاضية هيظهر النص الأساسي."
+                : "What customers see in the search bar before they type. Name brands or products you really sell. Empty: the built-in text."}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([
+                ["search_hint_ar", ar ? "في الموقع العربي" : "Arabic site", "rtl", "ابحث عن أنكر، باور بانك..."],
+                ["search_hint_en", ar ? "في الموقع الإنجليزي" : "English site", "ltr", "Search for Anker, power bank..."],
+              ] as const).map(([key, label, dir, example]) => (
+                <div key={key} className="space-y-1.5">
+                  <label htmlFor={key} className="text-xs font-semibold text-[var(--color-ceramic)]">{label}</label>
+                  <Input
+                    id={key}
+                    dir={dir}
+                    maxLength={60}
+                    placeholder={key.endsWith(ar ? "ar" : "en") ? tNav("searchPlaceholder") : example}
+                    value={config.theme[key] ?? ""}
+                    onChange={(e) => updateTheme({ [key]: e.target.value })}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <div className="mb-6">
               <h2 className="text-base font-bold text-[var(--color-ceramic)]">Theme & Brand Colours</h2>

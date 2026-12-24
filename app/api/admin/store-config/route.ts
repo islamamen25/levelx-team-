@@ -25,6 +25,8 @@ const ThemeSchema = z.object({
   // Legacy: the button's colours are fixed since 2026-12-15 (lib/cart-button.ts). Still
   // accepted so a config saved with any of these can be re-saved.
   cart_button: z.enum(["two", "ink", "lime"]).optional(),
+  search_hint_ar: z.string().trim().max(60).optional(),
+  search_hint_en: z.string().trim().max(60).optional(),
 });
 
 // Every admin-supplied image URL feeds next/image sooner or later, and next/image
