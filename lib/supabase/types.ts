@@ -127,6 +127,27 @@ export type Database = {
           },
         ]
       }
+      newsletter_subscribers: {
+        Row: {
+          created_at: string
+          email: string
+          id: number
+          locale: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: never
+          locale: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: never
+          locale?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -643,6 +664,10 @@ export type Database = {
           p_server_secret: string
         }
         Returns: string
+      }
+      subscribe_newsletter: {
+        Args: { p_email: string; p_locale: string; p_server_secret: string }
+        Returns: undefined
       }
     }
     Enums: {

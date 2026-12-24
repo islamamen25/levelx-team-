@@ -118,8 +118,7 @@ export const authLimiter: Limiter       = { prefix: "levelx:rl:auth",     limit:
 export const checkoutLimiter: Limiter   = { prefix: "levelx:rl:checkout", limit: 10, windowMs: 60_000 };
 /** AI and other paid APIs, search */
 export const aiAndApiLimiter: Limiter   = { prefix: "levelx:rl:ai",       limit: 10, windowMs: 60_000 };
-/** Contact, newsletter and support forms. No such endpoint exists yet: the home page's
-    newsletter form sends nothing. Use this when one is built. */
+/** Contact, newsletter and support forms (api/newsletter) */
 export const contactLimiter: Limiter    = { prefix: "levelx:rl:contact",  limit: 3,  windowMs: 10 * 60_000 };
 
 /** Upstash's own default is 5 s, too long to hold up a checkout. */

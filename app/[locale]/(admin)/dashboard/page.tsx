@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { Package, Paintbrush, FolderTree, ShoppingCart, ArrowRight, FlaskConical } from "lucide-react";
+import { Package, Paintbrush, FolderTree, ShoppingCart, ArrowRight, FlaskConical, Mail } from "lucide-react";
 import { KpiCard } from "@/components/admin/kpi-card";
 import { DashboardCharts } from "@/components/admin/dashboard-charts";
 import { KPI_DATA } from "@/lib/mock-dashboard";
@@ -109,6 +109,13 @@ export default async function DashboardPage({ params }: Props) {
               title: locale === "ar" ? "مُنشئ الواجهة" : "Storefront Builder",
               desc:  locale === "ar" ? "تخصيص الألوان وأقسام الصفحة الرئيسية" : "Customise brand colours & home page sections",
               color: "bg-violet-50 text-violet-600",
+            },
+            {
+              href:  `/${locale}/dashboard/subscribers`,
+              icon:  Mail,
+              title: locale === "ar" ? "المشتركون بالإيميل" : "Email subscribers",
+              desc:  locale === "ar" ? "إيميلات خانة الاشتراك في الصفحة الرئيسية" : "Emails from the home page sign-up form",
+              color: "bg-rose-50 text-rose-600",
             },
           ].map((item) => {
             const Icon = item.icon;

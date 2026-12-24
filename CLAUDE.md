@@ -66,7 +66,7 @@ No test runner is configured.
 - **Routing**: All user-facing routes live under `app/[locale]/`. The locale prefix is injected by `proxy.ts` (a `next-intl` `createMiddleware` wrapper) using `i18n/routing.ts`. It also refuses `/api/*` requests with no user agent or an attack tool's; `/api/revalidate` and `/api/webhooks/*` are exempt, so put new webhooks there. Translations live in `messages/`. API routes under `app/api/{admin,chat,search}` are **not** locale-scoped.
 - **Data layer**: reads go through `lib/queries/*`; clients in `lib/supabase/server.ts`; RLS enforced server-side. Schema migrations in `supabase/migrations/` — ⚠️ these have **drifted** and can no longer rebuild the live schema; trust the live DB. See the map in §4b.
 - **Search / AI**: Meilisearch (`lib/meilisearch.ts`) + OpenAI embeddings (`lib/embeddings.ts`). AI SDK tools registered under `lib/tools/` (e.g. `search-products.ts`). Spend guarded by `lib/ai-budget.ts` and `lib/rate-limit.ts`.
-- **Request limits**: `lib/rate-limit.ts`. A new public endpoint or Server Action calls `checkRateLimit()` with `authLimiter`, `checkoutLimiter`, `aiAndApiLimiter` or `contactLimiter` (nothing uses the last one yet). Counted in Upstash Redis (`UPSTASH_REDIS_REST_URL` / `_TOKEN`); without it production counts per server instance and local dev has no limits. Admin routes use the in-memory `rateLimit()`. Calls the browser makes straight to Supabase Auth do not pass through here: their limits are in the Supabase dashboard.
+- **Request limits**: `lib/rate-limit.ts`. A new public endpoint or Server Action calls `checkRateLimit()` with `authLimiter`, `checkoutLimiter`, `aiAndApiLimiter` or `contactLimiter`. Counted in Upstash Redis (`UPSTASH_REDIS_REST_URL` / `_TOKEN`); without it production counts per server instance and local dev has no limits. Admin routes use the in-memory `rateLimit()`. Calls the browser makes straight to Supabase Auth do not pass through here: their limits are in the Supabase dashboard.
 - **Client state**: Zustand cart store in `lib/cart-store.ts`.
 - **Path aliases** (`tsconfig.json` + `components.json`): `@/components`, `@/components/ui`, `@/lib`, `@/lib/utils`, `@/hooks`.
 
@@ -97,11 +97,12 @@ No test runner is configured.
 | `/dashboard/orders` | order list, status changes, COD fulfilment |
 | `/dashboard/catalog` · `/catalog/new` · `/catalog/edit?id=` | products. Edit uses `?id=` not `/[id]` — a dynamic segment needs a prerender shell the cookie-based guard cannot produce under `cacheComponents` |
 | `/dashboard/categories` | categories + home-tile presentation |
+| `/dashboard/subscribers` | emails from the home page sign-up form: copy all, delete one (that is how someone unsubscribes) |
 | `/dashboard/builder` | theme + home sections: order, show/hide, content, and adding the optional ones |
 
 ### API
 
-`/api/orders` (public POST → `place_cod_order` RPC) · `/api/admin/{orders,products,products/search,categories,store-config,upload,upload-video}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
+`/api/orders` (public POST → `place_cod_order` RPC) · `/api/newsletter` (public POST → `subscribe_newsletter` RPC, migration `0018`; answers the same for an email already saved) · `/api/admin/{orders,products,products/search,categories,store-config,subscribers,upload,upload-video}` (all `requireAdmin()`) · `/api/revalidate` (secret header) · `/api/chat` · `/api/search/semantic`
 
 ### Modules
 
@@ -122,7 +123,7 @@ No test runner is configured.
 
 Components are grouped by surface: `home/` `plp/` `pdp/` `checkout/` `chat/` `admin/` `layout/` `ui/`(shadcn).
 
-### Database — 15 tables, RLS on all
+### Database — 16 tables, RLS on all
 
 ```
 categories ──parent_id──▶ categories        (self-referencing tree)
@@ -136,7 +137,7 @@ orders ◀──order_id── order_items ──product_id──▶ products
   └─user_id──▶ auth.users   (null = guest, or placed before 0017)
 serial_items ──variant_id──▶ variants
 profiles(id, role)  store_configuration  price_data  pending_approvals
-advisory_signals    agent_states
+advisory_signals    agent_states         newsletter_subscribers(email, locale)
 ```
 
 **Product visibility requires all four:** `is_active = true` · `slug IS NOT NULL` ·
